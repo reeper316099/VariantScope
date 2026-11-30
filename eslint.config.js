@@ -41,9 +41,9 @@ export default [
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node },
     rules: securityRules,
   },
-  // The Go desktop bridge runs in the page as a classic (non-module) script.
+  // The Go desktop bridge and self-test script run in the page as classic (non-module) scripts.
   {
-    files: ['desktop/bridge/**/*.js'],
+    files: ['desktop/bridge/**/*.js', 'desktop/selftest/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: globals.browser },
     rules: securityRules,
   },
