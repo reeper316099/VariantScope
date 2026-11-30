@@ -74,6 +74,7 @@ func (a *App) menu() *menu.Menu {
 	sources.AddText("AlphaFold DB", nil, a.openLink("https://alphafold.ebi.ac.uk/"))
 	sources.AddText("ClinVar", nil, a.openLink("https://www.ncbi.nlm.nih.gov/clinvar/"))
 	sources.AddText("gnomAD", nil, a.openLink("https://gnomad.broadinstitute.org/"))
+	a.builtMenu = m // kept for the end-to-end test hooks (e2e.go)
 	return m
 }
 

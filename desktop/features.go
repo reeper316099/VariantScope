@@ -65,6 +65,17 @@ func (a *App) SaveFile(kind, suggestedName, data string, isBase64 bool) SimpleRe
 	if problem != "" {
 		return SimpleResult{Error: problem}
 	}
+	// End-to-end tests only (e2e.go): no Save dialog; write into the folder the test chose.
+	if dir := os.Getenv("VARIANTSCOPE_E2E_SAVE_DIR"); e2eEnabled() && dir != "" {
+		if dir == "cancel" {
+			return SimpleResult{Canceled: true}
+		}
+		target := filepath.Join(dir, safeFileName(suggestedName, kind))
+		if err := os.WriteFile(target, content, 0o644); err != nil {
+			return SimpleResult{Error: "The file could not be written."}
+		}
+		return SimpleResult{OK: true, Name: filepath.Base(target)}
+	}
 	if a.ctx == nil {
 		return SimpleResult{Error: "The window is not ready."}
 	}
@@ -86,7 +97,20 @@ func (a *App) SaveFile(kind, suggestedName, data string, isBase64 bool) SimpleRe
 
 // OpenExternal opens an allowlisted https link in the system browser (never in the app window).
 func (a *App) OpenExternal(url string) SimpleResult {
-	if !isAllowedExternalLink(url) || a.ctx == nil {
+	if !isAllowedExternalLink(url) {
+		return SimpleResult{OK: false}
+	}
+	// End-to-end tests only (e2e.go): record the address instead of opening the browser.
+	if log := os.Getenv("VARIANTSCOPE_E2E_OPENED_LOG"); e2eEnabled() && log != "" {
+		f, err := os.OpenFile(log, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+		if err != nil {
+			return SimpleResult{OK: false}
+		}
+		_, _ = f.WriteString(url + "\n")
+		_ = f.Close()
+		return SimpleResult{OK: true}
+	}
+	if a.ctx == nil {
 		return SimpleResult{OK: false}
 	}
 	wruntime.BrowserOpenURL(a.ctx, url)

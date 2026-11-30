@@ -37,12 +37,17 @@ export default defineConfig({
       },
     },
     { name: 'electron', testMatch: /electron\.spec\.js/ },
+    // The Go desktop app on Windows, driven through WebView2's debugging port.
+    { name: 'desktop', testMatch: /desktop\.spec\.js/ },
   ],
-  webServer: {
-    // The e2e build is the real web build plus read-only test hooks.
-    command: 'npm run build:e2e && npx vite preview --mode e2e --port 4180 --strictPort',
-    url: 'http://localhost:4180',
-    reuseExistingServer: false,
-    timeout: 120_000,
-  },
+  // The browser tests need the local web server; the desktop tests do not (VS_NO_WEB_SERVER=1).
+  webServer: process.env.VS_NO_WEB_SERVER
+    ? undefined
+    : {
+        // The e2e build is the real web build plus read-only test hooks.
+        command: 'npm run build:e2e && npx vite preview --mode e2e --port 4180 --strictPort',
+        url: 'http://localhost:4180',
+        reuseExistingServer: false,
+        timeout: 120_000,
+      },
 });

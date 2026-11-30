@@ -13,6 +13,7 @@ import (
 	goruntime "runtime"
 	"sync"
 
+	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -25,6 +26,7 @@ type App struct {
 	cache     *DiskCache
 	fetcher   *Fetcher
 	prefs     *Preferences
+	builtMenu *menu.Menu
 	benchOnce sync.Once
 }
 

@@ -185,3 +185,37 @@ jobs:
             release-go/
             release-go-store/
           if-no-files-found: error
+
+  # The desktop end-to-end tests (ported from the Electron ones) against the real Go app on
+  # Windows, driven through WebView2's debugging port. Playwright cannot drive macOS or Linux web
+  # views; those systems run the Go self-tests in the desktop-go job.
+  desktop-e2e:
+    runs-on: windows-2022
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - run: npm ci
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+      - run: node scripts/build-desktop-go.mjs
+      - name: Desktop end-to-end tests
+        env:
+          CI: '1'
+          VS_NO_WEB_SERVER: '1'
+        run: npx playwright test --project=desktop
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: desktop-e2e-results
+          path: test-results/
+          if-no-files-found: ignore

@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"text/template"
@@ -486,6 +487,15 @@ func (f *Frontend) setupChromium() {
 		}
 		if opts.WebviewDisableRendererCodeIntegrity {
 			disableFeatues = append(disableFeatues, "RendererCodeIntegrity")
+		}
+	}
+
+	// VariantScope patch: end-to-end tests only. With VARIANTSCOPE_E2E=1 and a port number in
+	// VARIANTSCOPE_E2E_CDP_PORT, open WebView2's debugging port on this computer so Playwright
+	// can drive the page (Microsoft's documented way to test WebView2 apps).
+	if port := os.Getenv("VARIANTSCOPE_E2E_CDP_PORT"); os.Getenv("VARIANTSCOPE_E2E") == "1" && port != "" {
+		if n, perr := strconv.Atoi(port); perr == nil && n > 1024 && n < 65536 {
+			chromium.AdditionalBrowserArgs = append(chromium.AdditionalBrowserArgs, fmt.Sprintf("--remote-debugging-port=%d", n))
 		}
 	}
 
