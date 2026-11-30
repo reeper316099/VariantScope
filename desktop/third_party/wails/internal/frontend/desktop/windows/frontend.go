@@ -958,6 +958,13 @@ func (f *Frontend) ExecJS(js string) {
 }
 
 func (f *Frontend) navigationCompleted(sender *edge.ICoreWebView2, args *edge.ICoreWebView2NavigationCompletedEventArgs) {
+	// VariantScope patch: a navigation that was cancelled (by vsNavigationStarting) also
+	// "completes", but the page did not change, so the app's DomReady must not run again.
+	if f.hasStarted {
+		if ok, err := args.GetIsSuccess(); err == nil && !ok {
+			return
+		}
+	}
 	if f.frontendOptions.OnDomReady != nil {
 		go f.frontendOptions.OnDomReady(f.ctx)
 	}
@@ -1076,5 +1083,9 @@ func (f *Frontend) vsNavigationStarting(_ *edge.ICoreWebView2, args *edge.ICoreW
 	}
 	if cerr := args.PutCancel(true); cerr != nil {
 		f.logger.Error("could not cancel navigation to %s: %v", uri, cerr)
+		return
+	}
+	if os.Getenv("VARIANTSCOPE_SELFTEST") != "" {
+		fmt.Printf("[nav] blocked %s\n", uri) // visible in self-test logs (CI)
 	}
 }

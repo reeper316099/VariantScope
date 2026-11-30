@@ -24,7 +24,7 @@ VariantScope's security rules say the window may never show another website, and
 | `internal/frontend/dispatcher/browser.go` | Ignores `BrowserOpenURL` messages from the page. The app's own `OpenExternal` (with its allowlist) is the only way to open a link. |
 
 | `internal/frontend/desktop/linux/window.c` | Remembers the app's own origin. Refuses navigation to any other origin and all new windows (`decide-policy`). Denies every permission request (`permission-request`). |
-| `internal/frontend/desktop/windows/frontend.go` | Cancels navigation to any other origin (`NavigationStarting`) and refuses new windows (`NewWindowRequested`). Wails' own code **allowed every permission request** (`SetGlobalPermission(Allow)`); this patch denies them all instead. |
+| `internal/frontend/desktop/windows/frontend.go` | Cancels navigation to any other origin (`NavigationStarting`) and refuses new windows (`NewWindowRequested`). Wails' own code **allowed every permission request** (`SetGlobalPermission(Allow)`); this patch denies them all instead. A cancelled navigation also "completes" in WebView2, and Wails then told the app the page was ready again; now that only happens for navigations that succeeded. |
 
 ### go-webview2
 
@@ -36,5 +36,6 @@ go-webview2 v1.0.22 has no `NavigationStarting` or `NewWindowRequested` events (
 | `pkg/edge/ICoreWebView2NewWindowRequestedEventArgs.go`, `...EventHandler.go` | New, built the same way. |
 | `pkg/edge/corewebview2.go` | `AddNavigationStarting` and `AddNewWindowRequested`. The table entries already existed. |
 | `pkg/edge/chromium.go` | Creates and registers the two handlers, and adds `NavigationStartingCallback` and `NewWindowRequestedCallback`. |
+| `pkg/edge/ICoreWebView2NavigationCompletedEventArgs.go` | `GetIsSuccess` (the table entry already existed). |
 
 The Windows and Linux changes can only be compiled and run on those systems, so GitHub Actions is their only check (the `desktop-go` job in `.github/workflows/ci.yml`).

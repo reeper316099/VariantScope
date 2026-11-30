@@ -68,9 +68,18 @@ const navigationScript = `(async () => {
   await report('done', 'yes');
 })();`
 
+// Makes sure the self-test starts only once, even if the page reports "ready" more than once.
+var selfTestStarted sync.Once
+
 // Runs the self-test once the page is ready, then quits with the result.
 func (a *App) runSelfTest(ctx context.Context) {
 	if !selfTestEnabled() {
+		return
+	}
+	first := false
+	selfTestStarted.Do(func() { first = true })
+	if !first {
+		fmt.Println("[selftest] note: the page reported ready again (ignored)")
 		return
 	}
 	mode := selfTestMode()
