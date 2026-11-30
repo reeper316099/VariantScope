@@ -7,3 +7,4 @@ test-results/
 scratch/
 .DS_Store
 release-go/
+release-go-store/

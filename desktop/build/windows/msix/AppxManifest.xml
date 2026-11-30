@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Microsoft Store package of the Go desktop app (scripts/package-desktop-go.mjs fills in
+     __VERSION__). Identity and publisher come from Partner Center (Product identity), the same as
+     the Electron app's package in electron-builder.yml. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap rescap">
+  <Identity
+    Name="ReeperStudio.VariantScope"
+    Publisher="CN=AAB363C9-E98D-4921-9267-E845C12AB9F9"
+    Version="__VERSION__.0"
+    ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>VariantScope</DisplayName>
+    <PublisherDisplayName>Reeper Studio</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="VariantScope" Executable="VariantScope.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="VariantScope"
+        Description="Gene variant explorer (AlphaFold, ClinVar, gnomAD). Educational use only."
+        BackgroundColor="#0E5A62"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <!-- A desktop (Win32) program must run with full trust; it is the only capability declared,
+         the same as the Electron package. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

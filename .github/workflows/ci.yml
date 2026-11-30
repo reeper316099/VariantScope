@@ -144,11 +144,10 @@ jobs:
           go test -count=1 .
       - name: Build the Go app (and the Windows installer)
         run: node scripts/build-desktop-go.mjs --installer
-      - name: Package (macOS .dmg, Windows installer)
-        if: runner.os != 'Linux'
+      - name: Package (macOS .dmg, Windows installer, Linux .deb and .tar.gz)
         run: |
           node scripts/package-desktop-go.mjs
-          ls -l release-go | tee -a "$GITHUB_STEP_SUMMARY"
+          ls -l release-go* | tee -a "$GITHUB_STEP_SUMMARY"
       - name: App size
         run: |
           du -sh desktop/build/bin/* | tee -a "$GITHUB_STEP_SUMMARY"
@@ -157,10 +156,32 @@ jobs:
       - name: Self-test, TP53 with live data (real app)
         continue-on-error: true
         run: node scripts/selftest-desktop-go.mjs gene
+      # Installs the .deb the way a user would (apt resolves GTK and WebKitGTK), then runs the
+      # navigation self-test on the installed program.
+      - name: Linux, install the .deb and self-test it
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./release-go/*.deb
+          dpkg -L variantscope
+          T=$(mktemp -d)
+          VARIANTSCOPE_SELFTEST=nav VARIANTSCOPE_BACKGROUND=1 VARIANTSCOPE_USER_DATA=$T xvfb-run -a variantscope
+      # Installs with the Windows installer silently (per user, as a user would), then runs the
+      # navigation self-test on the installed copy.
+      - name: Windows, run the installer and self-test the installed app
+        if: runner.os == 'Windows'
+        run: |
+          ./release-go/VariantScope-Setup-*-win-x64.exe //S
+          sleep 5
+          INSTALLED=$(find "$LOCALAPPDATA" "$PROGRAMFILES" -name VariantScope.exe -path '*VariantScope*' 2>/dev/null | grep -v release-go | head -n 1)
+          echo "Installed at: $INSTALLED"
+          test -n "$INSTALLED"
+          T=$(mktemp -d)
+          VARIANTSCOPE_SELFTEST=nav VARIANTSCOPE_BACKGROUND=1 VARIANTSCOPE_USER_DATA=$T "$INSTALLED"
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-go-${{ matrix.os }}
           path: |
             desktop/build/bin/
             release-go/
+            release-go-store/
           if-no-files-found: error

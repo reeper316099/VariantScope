@@ -10,3 +10,4 @@ desktop/frontend/dist
 desktop/build/bin
 desktop/frontend/wailsjs
 release-go
+release-go-store

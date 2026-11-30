@@ -2,7 +2,11 @@
 // writes it to release-go/. Run node scripts/build-desktop-go.mjs first.
 //   macOS: VariantScope-<version>-mac-<arch>.dmg (Apple's own hdiutil; drag the app to Applications)
 //   Windows: VariantScope-Setup-<version>-win-x64.exe (the NSIS installer; build with --installer)
-//            and VariantScope-Portable-<version>-win-x64.exe (the app itself; needs WebView2)
+//            and VariantScope-Portable-<version>-win-x64.exe (the app itself; needs WebView2),
+//            plus the Microsoft Store package release-go-store/VariantScope-Store-<version>-x64.msix
+//            (MakeAppx from the Windows SDK; unsigned, the Store signs it; not for GitHub Releases)
+//   Linux: VariantScope-<version>-linux-amd64.deb (dpkg-deb; apt installs GTK and WebKitGTK)
+//          and VariantScope-<version>-linux-x64.tar.gz (just the program)
 // Usage: node scripts/package-desktop-go.mjs
 import { execFileSync } from 'node:child_process';
 import {
@@ -14,6 +18,7 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -81,11 +86,123 @@ function packageWindows() {
   copyFileSync(path.join(BIN, made), setup);
   copyFileSync(path.join(BIN, 'VariantScope.exe'), portable);
   console.log(`Made ${setup}\nMade ${portable}`);
+  packageStore();
+}
+
+// Finds MakeAppx.exe in the newest installed Windows SDK.
+function findMakeAppx() {
+  const kits = path.join(
+    process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
+    'Windows Kits',
+    '10',
+    'bin',
+  );
+  const versions = existsSync(kits)
+    ? readdirSync(kits)
+        .filter((v) => /^10\./.test(v))
+        .sort()
+        .reverse()
+    : [];
+  for (const v of versions) {
+    const exe = path.join(kits, v, 'x64', 'makeappx.exe');
+    if (existsSync(exe)) return exe;
+  }
+  throw new Error('MakeAppx.exe not found (install the Windows SDK).');
+}
+
+// Windows: the Microsoft Store package (MSIX). Same identity, logos and capability as the
+// Electron app's Store package; the Store signs it when it is submitted.
+function packageStore() {
+  const stage = mkdtempSync(path.join(tmpdir(), 'vs-msix-'));
+  try {
+    const assets = path.join(stage, 'Assets');
+    mkdirSync(assets);
+    copyFileSync(path.join(BIN, 'VariantScope.exe'), path.join(stage, 'VariantScope.exe'));
+    for (const logo of readdirSync(path.join(ROOT, 'build', 'appx'))) {
+      copyFileSync(path.join(ROOT, 'build', 'appx', logo), path.join(assets, logo));
+    }
+    const template = readFileSync(
+      path.join(ROOT, 'desktop', 'build', 'windows', 'msix', 'AppxManifest.xml'),
+      'utf8',
+    );
+    writeFileSync(
+      path.join(stage, 'AppxManifest.xml'),
+      template.replaceAll('__VERSION__', version),
+    );
+    const storeOut = path.join(ROOT, 'release-go-store');
+    mkdirSync(storeOut, { recursive: true });
+    const msix = path.join(storeOut, `VariantScope-Store-${version}-x64.msix`);
+    // MakeAppx checks the manifest against Microsoft's schema while packing.
+    run(findMakeAppx(), ['pack', '/d', stage, '/p', msix, '/o']);
+    console.log(`Made ${msix}`);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+}
+
+// Linux: a .deb (program, menu entry, icon; the libraries come from apt) and a .tar.gz.
+function packageLinux() {
+  const program = path.join(BIN, 'VariantScope');
+  if (!existsSync(program)) throw new Error(`No program at ${program}; build it first.`);
+  const stage = mkdtempSync(path.join(tmpdir(), 'vs-deb-'));
+  try {
+    const dir = (...parts) => {
+      const full = path.join(stage, ...parts);
+      mkdirSync(full, { recursive: true });
+      return full;
+    };
+    copyFileSync(program, path.join(dir('usr', 'bin'), 'variantscope'));
+    copyFileSync(
+      path.join(ROOT, 'build', 'icon.png'),
+      path.join(dir('usr', 'share', 'pixmaps'), 'variantscope.png'),
+    );
+    writeFileSync(
+      path.join(dir('usr', 'share', 'applications'), 'variantscope.desktop'),
+      [
+        '[Desktop Entry]',
+        'Type=Application',
+        'Name=VariantScope',
+        'Comment=Gene variant explorer (AlphaFold, ClinVar, gnomAD). Educational use only.',
+        'Exec=variantscope',
+        'Icon=variantscope',
+        'Categories=Science;Biology;Education;',
+        'Terminal=false',
+        '',
+      ].join('\n'),
+    );
+    // Ubuntu 24.04 renamed GTK's package (the "t64" change), so either name is accepted.
+    writeFileSync(
+      path.join(dir('DEBIAN'), 'control'),
+      [
+        'Package: variantscope',
+        `Version: ${version}`,
+        'Section: science',
+        'Priority: optional',
+        'Architecture: amd64',
+        'Maintainer: reeper316099 <reeper316099@users.noreply.github.com>',
+        'Depends: libgtk-3-0t64 | libgtk-3-0, libwebkit2gtk-4.1-0',
+        'Homepage: https://github.com/reeper316099/VariantScope',
+        'Description: Gene variant explorer (AlphaFold, ClinVar, gnomAD)',
+        ' Shows where disease-linked protein variants cluster in the AlphaFold structure,',
+        ' using ClinVar and gnomAD data. Educational use only. Not medical advice.',
+        '',
+      ].join('\n'),
+    );
+    run('chmod', ['755', path.join(stage, 'usr', 'bin', 'variantscope')]);
+    const deb = path.join(OUT, `VariantScope-${version}-linux-amd64.deb`);
+    run('dpkg-deb', ['--root-owner-group', '--build', stage, deb]);
+    const tar = path.join(OUT, `VariantScope-${version}-linux-x64.tar.gz`);
+    run('tar', ['-czf', tar, '-C', BIN, 'VariantScope']);
+    console.log(`Made ${deb}\nMade ${tar}`);
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
 }
 
 mkdirSync(OUT, { recursive: true });
 if (process.platform === 'darwin') packageMac();
 else if (process.platform === 'win32') packageWindows();
+else if (process.platform === 'linux') packageLinux();
 else {
   console.error(`Packaging for ${process.platform} is not written yet.`);
   process.exit(1);
