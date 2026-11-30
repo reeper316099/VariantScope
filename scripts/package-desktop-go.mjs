@@ -1,9 +1,20 @@
 // Packages the built Go desktop app (desktop/build/bin) into an installer for this system and
 // writes it to release-go/. Run node scripts/build-desktop-go.mjs first.
 //   macOS: VariantScope-<version>-mac-<arch>.dmg (Apple's own hdiutil; drag the app to Applications)
+//   Windows: VariantScope-Setup-<version>-win-x64.exe (the NSIS installer; build with --installer)
+//            and VariantScope-Portable-<version>-win-x64.exe (the app itself; needs WebView2)
 // Usage: node scripts/package-desktop-go.mjs
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -61,8 +72,20 @@ function packageMac() {
   }
 }
 
+// Windows: the installer Wails made with NSIS, and the app itself as the portable version.
+function packageWindows() {
+  const made = readdirSync(BIN).find((f) => /-installer\.exe$/i.test(f));
+  if (!made) throw new Error('No installer in desktop/build/bin; build with --installer first.');
+  const setup = path.join(OUT, `VariantScope-Setup-${version}-win-x64.exe`);
+  const portable = path.join(OUT, `VariantScope-Portable-${version}-win-x64.exe`);
+  copyFileSync(path.join(BIN, made), setup);
+  copyFileSync(path.join(BIN, 'VariantScope.exe'), portable);
+  console.log(`Made ${setup}\nMade ${portable}`);
+}
+
 mkdirSync(OUT, { recursive: true });
 if (process.platform === 'darwin') packageMac();
+else if (process.platform === 'win32') packageWindows();
 else {
   console.error(`Packaging for ${process.platform} is not written yet.`);
   process.exit(1);

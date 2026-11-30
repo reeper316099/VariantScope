@@ -113,7 +113,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # windows-2022, not windows-latest: only the 2022 image includes NSIS (the Windows
+        # installer tool, the same one electron-builder used).
+        os: [ubuntu-latest, windows-2022, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -140,8 +142,13 @@ jobs:
           npm --prefix .. run build:desktop
           go vet .
           go test -count=1 .
-      - name: Build the Go app
-        run: node scripts/build-desktop-go.mjs
+      - name: Build the Go app (and the Windows installer)
+        run: node scripts/build-desktop-go.mjs --installer
+      - name: Package (macOS .dmg, Windows installer)
+        if: runner.os != 'Linux'
+        run: |
+          node scripts/package-desktop-go.mjs
+          ls -l release-go | tee -a "$GITHUB_STEP_SUMMARY"
       - name: App size
         run: |
           du -sh desktop/build/bin/* | tee -a "$GITHUB_STEP_SUMMARY"
@@ -153,5 +160,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-go-${{ matrix.os }}
-          path: desktop/build/bin/
+          path: |
+            desktop/build/bin/
+            release-go/
           if-no-files-found: error

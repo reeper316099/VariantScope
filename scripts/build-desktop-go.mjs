@@ -1,7 +1,10 @@
 // Builds the Go (Wails) desktop app for this computer: the shared UI with Vite, then the Go app
 // with the version from package.json. On macOS it then ad-hoc signs the app, like
 // scripts/adhoc-sign.cjs does for Electron (no Apple certificate is used).
-// Usage: node scripts/build-desktop-go.mjs [wails platform, e.g. darwin/arm64]
+// Usage: node scripts/build-desktop-go.mjs [wails platform, e.g. darwin/arm64] [--installer]
+// --installer (Windows only) also makes the NSIS installer. It installs for the current user (no
+// administrator needed, like the Electron installer) and, if the PC has no WebView2 runtime,
+// runs Microsoft's small WebView2 setup, which downloads it.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +13,9 @@ import path from 'node:path';
 const ROOT = path.join(import.meta.dirname, '..');
 const DESKTOP = path.join(ROOT, 'desktop');
 const { version } = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
-const platform = process.argv[2];
+const args = process.argv.slice(2);
+const installer = args.includes('--installer') && process.platform === 'win32';
+const platform = args.find((a) => !a.startsWith('--'));
 
 // Runs a command, showing its output, and stops the build if it fails.
 const run = (cmd, args, cwd = ROOT) =>
@@ -38,6 +43,7 @@ const wails = spawnSync(
     ...(platform ? ['-platform', platform] : []),
     // Linux: use WebKitGTK 4.1 (the version current Ubuntu ships; 4.0 is no longer available).
     ...(process.platform === 'linux' ? ['-tags', 'webkit2_41'] : []),
+    ...(installer ? ['-nsis', '-installscope', 'user', '-webview2', 'download'] : []),
     '-ldflags',
     `-s -w -X main.version=${version}`,
   ],
