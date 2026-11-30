@@ -599,14 +599,26 @@ test.describe.serial('Desktop app (Go, Windows): folders', () => {
     await expect(page.locator('#new-folder')).toBeVisible();
     await expect(crumbs()).toContainText('All genes');
     await expect(page.locator('.gene-card')).toHaveCount(3);
+    await expect(
+      gene('TP53').getByRole('button', { name: /Choose the folders for TP53/ }),
+    ).toBeVisible();
   });
 
   test('create a folder, and nest another inside it', async () => {
     await newFolder('Cancer');
     await expect(folder('Cancer')).toBeVisible();
+    await expect(folder('Cancer')).toContainText('0 genes');
     await folder('Cancer').getByRole('button', { name: 'Open folder Cancer' }).click();
+    await expect(crumbs()).toContainText('All genes');
     await expect(crumbs().locator('.crumb-current')).toHaveText('Cancer');
+    await expect(page.locator('#home-empty')).toContainText('This folder is empty');
     await newFolder('Breast');
+    await expect(folder('Breast')).toBeVisible();
+    await folder('Breast').getByRole('button', { name: 'Open folder Breast' }).click();
+    await expect(crumbs()).toContainText('Cancer');
+    await expect(crumbs().locator('.crumb-current')).toHaveText('Breast');
+    // The breadcrumb takes you back up.
+    await crumbs().getByRole('button', { name: 'Cancer' }).click();
     await expect(folder('Breast')).toBeVisible();
     await crumbs().getByRole('button', { name: 'All genes' }).click();
     await expect(folder('Cancer')).toBeVisible();
@@ -618,6 +630,9 @@ test.describe.serial('Desktop app (Go, Windows): folders', () => {
     await dialog().getByRole('textbox', { name: 'Folder name' }).fill('cancer');
     await dialog().getByRole('button', { name: 'Create' }).click();
     await expect(dialog().getByRole('alert')).toContainText('already exists');
+    await dialog().getByRole('textbox', { name: 'Folder name' }).fill('   ');
+    await dialog().getByRole('button', { name: 'Create' }).click();
+    await expect(dialog().getByRole('alert')).toContainText('Type a name');
     await page.keyboard.press('Escape');
     await expect(dialog()).toHaveCount(0);
   });
@@ -631,6 +646,11 @@ test.describe.serial('Desktop app (Go, Windows): folders', () => {
     await dialog().getByRole('button', { name: 'Save' }).click();
     await expect(gene('BRCA1')).toHaveCount(0);
     await expect(folder('Cancer')).toContainText('1 gene');
+    await folder('Cancer').getByRole('button', { name: 'Open folder Cancer' }).click();
+    await expect(gene('BRCA1')).toBeVisible();
+    await folder('Breast').getByRole('button', { name: 'Open folder Breast' }).click();
+    await expect(gene('BRCA1')).toBeVisible();
+    await crumbs().getByRole('button', { name: 'All genes' }).click();
   });
 
   test('drag and drop: a gene onto a folder, and a folder onto a folder', async () => {
@@ -642,30 +662,66 @@ test.describe.serial('Desktop app (Go, Windows): folders', () => {
     await folder('Cancer').getByRole('button', { name: 'Open folder Cancer' }).click();
     await expect(folder('Heart')).toBeVisible();
     await expect(gene('TP53')).toBeVisible();
+    // Dropping on a breadcrumb moves it up: TP53 goes back to the top level.
     await drag(gene('TP53'), crumbs().getByRole('button', { name: 'All genes' }));
     await expect(gene('TP53')).toHaveCount(0);
     await crumbs().getByRole('button', { name: 'All genes' }).click();
     await expect(gene('TP53')).toBeVisible();
   });
 
+  test('"Move to..." moves a folder, and refuses to put it inside itself', async () => {
+    await folder('Cancer').getByRole('button', { name: 'Move folder Cancer' }).click();
+    const own = dialog().getByLabel('Cancer / Breast', { exact: true });
+    await expect(own).toHaveCount(0); // its own subfolders are not offered
+    await dialog().getByRole('button', { name: 'Cancel' }).click();
+    await newFolder('Archive');
+    await folder('Cancer').getByRole('button', { name: 'Move folder Cancer' }).click();
+    await dialog().getByLabel('Archive', { exact: true }).check();
+    await dialog().getByRole('button', { name: 'Move' }).click();
+    await expect(folder('Cancer')).toHaveCount(0);
+    await folder('Archive').getByRole('button', { name: 'Open folder Archive' }).click();
+    await expect(folder('Cancer')).toBeVisible();
+    await crumbs().getByRole('button', { name: 'All genes' }).click();
+  });
+
+  test('rename a folder', async () => {
+    await folder('Archive').getByRole('button', { name: 'Rename folder Archive' }).click();
+    await dialog().getByRole('textbox', { name: 'Folder name' }).fill('Old work');
+    await dialog().getByRole('button', { name: 'Rename' }).click();
+    await expect(folder('Old work')).toBeVisible();
+    await expect(folder('Archive')).toHaveCount(0);
+  });
+
   test('the layout survives a restart (saved in preferences.json)', async () => {
     await app.close();
     await open();
-    await expect(folder('Cancer')).toBeVisible();
+    await expect(folder('Old work')).toBeVisible();
+    await expect(gene('TP53')).toBeVisible();
+    await folder('Old work').getByRole('button', { name: 'Open folder Old work' }).click();
     await folder('Cancer').getByRole('button', { name: 'Open folder Cancer' }).click();
-    await expect(folder('Heart')).toBeVisible();
+    await expect(crumbs()).toContainText('Old work');
     await expect(gene('BRCA1')).toBeVisible();
     await crumbs().getByRole('button', { name: 'All genes' }).click();
     const prefs = JSON.parse(readFileSync(path.join(folderData, 'preferences.json'), 'utf8'));
-    expect(prefs['vs:folders']).toContain('Cancer');
+    expect(prefs['vs:folders']).toContain('Old work');
   });
 
-  test('deleting with contents removes the genes that were only inside', async () => {
+  test('deleting only a folder keeps its genes saved; deleting with contents removes them', async () => {
+    // "Old work" holds Cancer (which holds BRCA1 and Breast). Delete only "Old work".
+    await folder('Old work').getByRole('button', { name: 'Delete folder Old work' }).click();
+    await expect(dialog()).toContainText('subfolder');
+    await dialog().getByRole('button', { name: 'Delete folder only' }).click();
+    await expect(folder('Old work')).toHaveCount(0);
+    await expect(folder('Cancer')).toBeVisible(); // moved up one level
+    await expect(page.locator('.gene-card[data-symbol]')).toHaveCount(2); // TP53 + CFTR at the top
+    // Cancer holds BRCA1 (also in Breast). Delete with contents: BRCA1 is only in these two.
     await folder('Cancer').getByRole('button', { name: 'Delete folder Cancer' }).click();
     await expect(dialog()).toContainText('BRCA1');
     await dialog().getByRole('button', { name: 'Delete folder and everything inside' }).click();
     await expect(folder('Cancer')).toHaveCount(0);
     await expect(page.locator('#home-storage')).toContainText('2 saved genes');
+    await expect(gene('TP53')).toBeVisible();
+    await expect(gene('CFTR')).toBeVisible();
     expect(errors).toEqual([]);
   });
 });
