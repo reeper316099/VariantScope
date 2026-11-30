@@ -67,13 +67,19 @@ function runOnce(userData) {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     let done = false;
+    const exited = new Promise((resolve) => child.once('exit', resolve));
+    // Stops the app and waits until it has really exited (an app still closing would hold the
+    // one-window-per-data-folder lock and make the next launch quit at once).
     const finish = (fn) => {
       if (done) return;
       done = true;
       clearTimeout(timer);
       child.kill('SIGTERM');
-      setTimeout(() => child.kill('SIGKILL'), 3000).unref();
-      fn();
+      const force = setTimeout(() => child.kill('SIGKILL'), 5000);
+      exited.then(() => {
+        clearTimeout(force);
+        fn();
+      });
     };
     const timer = setTimeout(
       () => finish(() => reject(new Error('Timed out waiting for "[bench] ready".'))),
@@ -92,9 +98,9 @@ function runOnce(userData) {
     };
     child.stdout.on('data', onData);
     child.stderr.on('data', onData);
-    child.on('exit', (code) =>
-      finish(() => reject(new Error(`The app exited early (code ${code}).`))),
-    );
+    child.on('exit', (code) => {
+      if (!done) finish(() => reject(new Error(`The app exited early (code ${code}).`)));
+    });
   });
 }
 

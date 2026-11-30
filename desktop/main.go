@@ -34,16 +34,23 @@ func main() {
 		log.Fatalf("cannot find a folder for saved data: %v", err)
 	}
 	app := NewApp(dataDir, version)
+	window := loadWindowState(dataDir)
+	startState := options.Normal
+	if window.Maximized {
+		startState = options.Maximised
+	}
 	err = wails.Run(&options.App{
-		Title:     "VariantScope",
-		Width:     1280,
-		Height:    800,
-		MinWidth:  1000,
-		MinHeight: 700,
+		Title:            "VariantScope",
+		Width:            window.Width,
+		Height:           window.Height,
+		WindowStartState: startState,
+		OnBeforeClose:    app.beforeClose,
+		MinWidth:         1000,
+		MinHeight:        700,
 		// Background mode (tests only): the window stays hidden and, with the Wails patch, the
 		// app never takes focus or shows a Dock icon.
 		StartHidden: os.Getenv("VARIANTSCOPE_BACKGROUND") == "1",
-		AssetServer: &assetserver.Options{Assets: assets, Middleware: securityHeaders},
+		AssetServer: &assetserver.Options{Assets: assets, Middleware: pageMiddleware(app)},
 		OnStartup:   app.startup,
 		OnDomReady:  app.runSelfTest,
 		Menu:        app.menu(),
@@ -95,13 +102,22 @@ func shortHash(text string) string {
 }
 
 // Adds the Content-Security-Policy (and no MIME sniffing) to every file the window loads, as a
-// second layer next to the <meta> tag in index.html.
-func securityHeaders(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		next.ServeHTTP(w, r)
-	})
+// second layer next to the <meta> tag in index.html, and serves /vs-preferences.js (the page's
+// saved items, made fresh from the preferences file).
+func pageMiddleware(app *App) assetserver.Middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Security-Policy", contentSecurityPolicy)
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if r.URL.Path == "/vs-preferences.js" {
+				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+				w.Header().Set("Cache-Control", "no-store")
+				_, _ = w.Write(app.prefs.Script())
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // The page's security policy: no network access at all (all data goes through Go), only our

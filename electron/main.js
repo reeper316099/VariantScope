@@ -7,6 +7,7 @@ import { buildCsp } from './csp.js';
 import { createDiskCache, isValidGroup } from './disk-cache.js';
 import { createFetcher } from './fetcher.js';
 import { installMenu } from './menu.js';
+import { exportPreferences } from './preferences-export.js';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const RENDERER_DIR = path.join(ROOT, 'dist', 'electron-renderer');
@@ -47,6 +48,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 let mainWindow = null;
+let quitting = false;
 let cache;
 let fetchJson;
 
@@ -244,7 +246,20 @@ async function createWindow() {
     mainWindow.setIgnoreMouseEvents(true);
     mainWindow.showInactive();
   });
-  mainWindow.on('close', () => store.save(mainWindow));
+  // Before the window goes, copy the page's saved items to preferences.json (for the Go version
+  // of the app). The first close is paused until that is done (at most 2 s), then repeated.
+  const win = mainWindow;
+  let exported = false;
+  win.on('close', (event) => {
+    store.save(win);
+    if (exported) return;
+    event.preventDefault();
+    exportPreferences(win, app.getPath('userData')).finally(() => {
+      exported = true;
+      if (quitting) app.quit();
+      else if (!win.isDestroyed()) win.close();
+    });
+  });
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -277,6 +292,11 @@ if (!app.requestSingleInstanceLock()) {
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
+  });
+
+  // Set when the app is quitting, so a close that was paused to save preferences resumes the quit.
+  app.on('before-quit', () => {
+    quitting = true;
   });
 
   app.on('window-all-closed', () => {

@@ -47,6 +47,25 @@ afterEach(() => {
 });
 
 describe('cache', () => {
+  it('uses the desktop preferences store (window.api.preferences) instead of localStorage', async () => {
+    vi.resetModules();
+    const prefs = new Map();
+    const preferences = {
+      getItem: (k) => (prefs.has(k) ? prefs.get(k) : null),
+      setItem: (k, v) => prefs.set(k, v),
+      removeItem: (k) => prefs.delete(k),
+      keys: () => [...prefs.keys()],
+    };
+    const local = fakeStorage();
+    vi.stubGlobal('window', { api: { preferences }, localStorage: local });
+    const { cacheSet, cacheListGroups } = await import('../../src/core/cache.js');
+    cacheSet('library', ['TP53'], null);
+    cacheSet('http:TP53:GET\nhttps://x\n', { a: 1 });
+    expect(JSON.parse(prefs.get('vs:library')).value).toEqual(['TP53']);
+    expect(local.keys()).toEqual([]);
+    expect(cacheListGroups()).toEqual([expect.objectContaining({ group: 'TP53', entries: 1 })]);
+  });
+
   it('stores and returns values with their save time', async () => {
     const { cacheGet, cacheSet } = await load(fakeStorage());
     cacheSet('k', { a: 1 });

@@ -13,7 +13,6 @@ import (
 	goruntime "runtime"
 	"sync"
 
-	"github.com/wailsapp/wails/v2/pkg/menu"
 	"github.com/wailsapp/wails/v2/pkg/options"
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
@@ -22,8 +21,10 @@ import (
 type App struct {
 	ctx       context.Context
 	version   string
+	dataDir   string
 	cache     *DiskCache
 	fetcher   *Fetcher
+	prefs     *Preferences
 	benchOnce sync.Once
 }
 
@@ -31,7 +32,8 @@ type App struct {
 func NewApp(dataDir, version string) *App {
 	cache := NewDiskCache(filepath.Join(dataDir, "api-cache"))
 	userAgent := "VariantScope/" + version + " (+https://github.com/reeper316099/VariantScope)"
-	return &App{version: version, cache: cache, fetcher: NewFetcher(cache, userAgent, nil)}
+	return &App{version: version, dataDir: dataDir, cache: cache, fetcher: NewFetcher(cache, userAgent, nil),
+		prefs: LoadPreferences(dataDir)}
 }
 
 // Called by Wails once the window exists; keeps the context needed for dialogs and events.
@@ -45,9 +47,6 @@ func (a *App) onSecondInstance(options.SecondInstanceData) {
 	wruntime.WindowUnminimise(a.ctx)
 	wruntime.Show(a.ctx)
 }
-
-// The application menu (filled in by a later phase of the port).
-func (a *App) menu() *menu.Menu { return nil }
 
 // Benchmark mode only (VARIANTSCOPE_BENCH=1): prints one line when the home page first asks for
 // its saved data, so scripts/bench-desktop.mjs times startup the same way as for Electron.
@@ -63,6 +62,13 @@ func (a *App) reportBenchReady() {
 func (a *App) FetchJSON(url string, opts FetchOptions) FetchResult {
 	return a.fetcher.Fetch(url, opts)
 }
+
+// SetPreference saves one of the page's small items (the saved-genes list, folders, theme...);
+// false if it was refused (bad name or too large).
+func (a *App) SetPreference(key, value string) bool { return a.prefs.Set(key, value) }
+
+// RemovePreference deletes one of the page's small items.
+func (a *App) RemovePreference(key string) bool { return a.prefs.Remove(key) }
 
 // ListCache returns how much is saved per gene: [{group, bytes, entries}] (for the home page).
 func (a *App) ListCache() []GroupSize {

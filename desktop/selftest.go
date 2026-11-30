@@ -74,14 +74,16 @@ func (a *App) runSelfTest(ctx context.Context) {
 		return
 	}
 	mode := selfTestMode()
-	script, limit := navigationScript, 20*time.Second
+	// Every self-test first reports which saved items the page received from preferences.json.
+	keys := "window.go.main.App.SelfTestReport('preferences', (window.api?.preferences?.keys() ?? []).sort().join(','));\n"
+	script, limit := keys+navigationScript, 20*time.Second
 	if mode == "gene" {
 		gene := os.Getenv("VARIANTSCOPE_SELFTEST_GENE")
 		if gene == "" {
 			gene = "TP53"
 		}
 		name, _ := json.Marshal(gene)
-		script = "window.go.main.App.SelfTestReport('alive', location.href + ' readyState=' + document.readyState + ' env=' + (document.getElementById('env-label')?.textContent ?? '?') + ' welcomeHidden=' + document.getElementById('welcome')?.hidden);\n" +
+		script = keys + "window.go.main.App.SelfTestReport('alive', location.href + ' readyState=' + document.readyState + ' env=' + (document.getElementById('env-label')?.textContent ?? '?') + ' welcomeHidden=' + document.getElementById('welcome')?.hidden);\n" +
 			// Progress every 5 s (panel states and the banner), so a stuck run shows where it stopped.
 			"setInterval(() => window.go.main.App.SelfTestReport('progress', [...document.querySelectorAll('[data-panel]')].map((p) => p.dataset.state).join(',') + ' | ' + (document.getElementById('banners')?.textContent ?? '').slice(0, 160)), 5000);\n" +
 			"window.addEventListener('unhandledrejection', (e) => window.go.main.App.SelfTestReport('js-error', String(e.reason)));\n" +
@@ -100,6 +102,23 @@ func (a *App) runSelfTest(ctx context.Context) {
 			ok = false
 		}
 		ok = selfTestState.check(mode) && ok
+		if mode == "gene" {
+			// The searched gene must have reached the saved-genes list in preferences.json
+			// (page -> bridge -> Go -> file). Writes are asynchronous, so allow a moment.
+			gene := os.Getenv("VARIANTSCOPE_SELFTEST_GENE")
+			if gene == "" {
+				gene = "TP53"
+			}
+			saved := false
+			for i := 0; i < 20 && !saved; i++ {
+				saved = strings.Contains(LoadPreferences(a.dataDir).items["vs:library"], `"`+gene+`"`)
+				if !saved {
+					time.Sleep(100 * time.Millisecond)
+				}
+			}
+			fmt.Printf("[selftest] saved-list-has-gene: %v\n", saved)
+			ok = ok && saved
+		}
 		if ok {
 			fmt.Println("[selftest] PASS")
 			os.Exit(0)

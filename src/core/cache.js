@@ -6,14 +6,20 @@ const PREFIX = 'vs:';
 const HTTP = 'http:'; // saved API responses use keys like "http:TP53:GET\n<url>"
 const memory = new Map();
 
-// Returns localStorage, or null when storage is blocked (private mode, quota, sandboxed frame).
+// Returns where small saved data lives: the Go desktop app's preferences file (window.api.
+// preferences, same methods as localStorage) when present, otherwise localStorage; null when
+// storage is blocked (private mode, quota, sandboxed frame).
 function storage() {
   try {
-    return window.localStorage;
+    return window.api?.preferences ?? window.localStorage;
   } catch {
     return null;
   }
 }
+
+// Lists the stored item names (the desktop preferences store has keys(); localStorage does not).
+const storedNames = (store) =>
+  typeof store.keys === 'function' ? store.keys() : Object.keys(store);
 
 // Reads an entry {value, savedAt} from memory first, then localStorage; null if absent.
 function read(key) {
@@ -58,7 +64,7 @@ export function cacheListGroups() {
   try {
     const store = storage();
     if (store) {
-      for (const name of Object.keys(store)) {
+      for (const name of storedNames(store)) {
         if (name.startsWith(PREFIX + HTTP)) {
           sizes.set(name.slice(PREFIX.length), (store.getItem(name) ?? '').length);
         }
@@ -93,7 +99,7 @@ export function cacheDeleteGroups(target) {
   try {
     const store = storage();
     if (!store) return removed;
-    for (const name of Object.keys(store)) {
+    for (const name of storedNames(store)) {
       const key = name.slice(PREFIX.length);
       if (name.startsWith(PREFIX + HTTP) && wanted(key)) store.removeItem(name);
     }

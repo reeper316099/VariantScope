@@ -40,14 +40,17 @@ function noEvalPlugin() {
   };
 }
 
-// Go desktop build only: loads desktop/bridge/wails-bridge.js (which defines window.api) before
-// the app's own code, and ships it next to index.html.
+// Go desktop build only: loads the saved items (/vs-preferences.js, made by Go) and
+// desktop/bridge/wails-bridge.js (which defines window.api) before the app's own code, and ships
+// the bridge next to index.html.
 function wailsBridgePlugin() {
   const BRIDGE = 'desktop/bridge/wails-bridge.js';
   return {
     name: 'variantscope-wails-bridge',
     apply: 'build',
     transformIndexHtml: () => [
+      // Served by the Go app itself (the saved items); must load before the bridge.
+      { tag: 'script', attrs: { src: './vs-preferences.js' }, injectTo: 'head' },
       { tag: 'script', attrs: { src: './wails-bridge.js' }, injectTo: 'head' },
     ],
     generateBundle() {

@@ -82,7 +82,39 @@
     return goApp().GetAppInfo();
   }
 
+  // The page's small saved items (saved-genes list, folders, recent searches, theme), with the
+  // same methods as localStorage. Go hands over the saved copy before the app starts
+  // (/vs-preferences.js sets window.__vsPreferences); every change is written back to the
+  // preferences file in the data folder.
+  const savedItems =
+    window.__vsPreferences && typeof window.__vsPreferences === 'object'
+      ? window.__vsPreferences
+      : {};
+  const items = new Map(Object.entries(savedItems).filter(([, v]) => typeof v === 'string'));
+  delete window.__vsPreferences;
+  const preferences = Object.freeze({
+    getItem: (key) => (items.has(String(key)) ? items.get(String(key)) : null),
+    setItem(key, value) {
+      const k = String(key);
+      const v = String(value);
+      if (v.length > 1_000_000) throw new DOMException('Item too large.', 'QuotaExceededError');
+      items.set(k, v);
+      goApp()
+        .SetPreference(k, v)
+        .catch(() => {});
+    },
+    removeItem(key) {
+      const k = String(key);
+      items.delete(k);
+      goApp()
+        .RemovePreference(k)
+        .catch(() => {});
+    },
+    keys: () => [...items.keys()],
+  });
+
   window.api = Object.freeze({
+    preferences,
     fetchJson,
     saveFile,
     openExternal,
