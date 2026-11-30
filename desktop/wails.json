@@ -1,0 +1,18 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "VariantScope",
+  "outputfilename": "VariantScope",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "author": {
+    "name": "reeper316099"
+  },
+  "info": {
+    "companyName": "Reeper Studio",
+    "productName": "VariantScope",
+    "copyright": "Copyright © 2026 reeper316099",
+    "comments": "Gene variant explorer (AlphaFold, ClinVar, gnomAD). Educational use only.",
+    "productVersion": "0.5.0"
+  }
+}

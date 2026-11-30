@@ -12,6 +12,10 @@ const securityRules = {
 export default [
   {
     ignores: [
+      'desktop/third_party/**',
+      'desktop/frontend/dist/**',
+      'desktop/frontend/wailsjs/**',
+      'desktop/build/bin/**',
       'dist/**',
       'release/**',
       'coverage/**',
@@ -35,6 +39,12 @@ export default [
   {
     files: ['electron/**/*.js', 'scripts/**/*.mjs', '*.config.js', 'tests/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node },
+    rules: securityRules,
+  },
+  // The Go desktop bridge runs in the page as a classic (non-module) script.
+  {
+    files: ['desktop/bridge/**/*.js'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'script', globals: globals.browser },
     rules: securityRules,
   },
   // End-to-end tests run in Node but also contain code that runs inside the page (page.evaluate).

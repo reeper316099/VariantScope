@@ -5,3 +5,7 @@ coverage
 scratch
 package-lock.json
 tests/fixtures
+desktop/third_party
+desktop/frontend/dist
+desktop/build/bin
+desktop/frontend/wailsjs

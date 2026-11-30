@@ -22,6 +22,7 @@
     "build:web": "vite build",
     "build:electron": "vite build --mode electron",
     "build:e2e": "vite build --mode e2e",
+    "build:desktop": "vite build --mode desktop",
     "start:electron": "npm run build:electron && electron .",
     "dist": "npm run build:electron && electron-builder",
     "test": "vitest run",

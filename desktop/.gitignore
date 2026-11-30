@@ -1,0 +1,4 @@
+# Built UI (made by `npm run build:desktop`) and build output.
+frontend/dist/
+build/bin/
+frontend/wailsjs/

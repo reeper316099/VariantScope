@@ -40,21 +40,46 @@ function noEvalPlugin() {
   };
 }
 
+// Go desktop build only: loads desktop/bridge/wails-bridge.js (which defines window.api) before
+// the app's own code, and ships it next to index.html.
+function wailsBridgePlugin() {
+  const BRIDGE = 'desktop/bridge/wails-bridge.js';
+  return {
+    name: 'variantscope-wails-bridge',
+    apply: 'build',
+    transformIndexHtml: () => [
+      { tag: 'script', attrs: { src: './wails-bridge.js' }, injectTo: 'head' },
+    ],
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'wails-bridge.js',
+        source: readFileSync(new URL(`./${BRIDGE}`, import.meta.url), 'utf8'),
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
-  const isElectron = mode === 'electron';
+  // "electron" is the Electron build; "desktop" is the Go (Wails) build. Both are desktop pages
+  // with no direct network access, served from the app itself.
+  const isDesktopGo = mode === 'desktop';
+  const isElectron = mode === 'electron' || isDesktopGo;
   return {
     root: 'src',
     // Electron serves files from its own app:// protocol; Pages needs the repo-name subpath.
     base: isElectron ? './' : (process.env.VITE_BASE ?? '/'),
     define: { __APP_VERSION__: JSON.stringify(version), __E2E__: JSON.stringify(mode === 'e2e') },
-    plugins: [noEvalPlugin(), cspPlugin(isElectron)],
+    plugins: [noEvalPlugin(), cspPlugin(isElectron), ...(isDesktopGo ? [wailsBridgePlugin()] : [])],
     server: { port: 5173, strictPort: true },
     build: {
-      outDir: isElectron
-        ? '../dist/electron-renderer'
-        : mode === 'e2e'
-          ? '../dist/e2e'
-          : '../dist/web',
+      outDir: isDesktopGo
+        ? '../desktop/frontend/dist'
+        : isElectron
+          ? '../dist/electron-renderer'
+          : mode === 'e2e'
+            ? '../dist/e2e'
+            : '../dist/web',
       emptyOutDir: true,
       target: 'es2022',
     },
