@@ -115,6 +115,15 @@ function isTrustedSender(event) {
   }
 }
 
+// Benchmark mode only (VARIANTSCOPE_BENCH=1): prints one line when the home page first asks for
+// its saved data, so scripts/bench-desktop.mjs can time startup the same way for every build.
+let benchReported = false;
+function reportBenchReady() {
+  if (process.env.VARIANTSCOPE_BENCH !== '1' || benchReported) return;
+  benchReported = true;
+  console.log('[bench] ready');
+}
+
 // Checks the argument of delete-cache: "all", or a short list of safe gene tags.
 const isValidDeleteTarget = (target) =>
   target === 'all' || (Array.isArray(target) && target.length <= 100 && target.every(isValidGroup));
@@ -129,6 +138,7 @@ function registerIpc() {
   // Saved data per gene (for the home page): [{group, bytes, entries}].
   ipcMain.handle('list-cache', (event) => {
     if (!isTrustedSender(event)) return [];
+    reportBenchReady();
     return cache.listGroups();
   });
 
