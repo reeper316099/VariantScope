@@ -33,6 +33,12 @@ const env = {
 const [cmd, args] =
   process.platform === 'linux' && !process.env.DISPLAY ? ['xvfb-run', ['-a', exe]] : [exe, []];
 const result = spawnSync(cmd, args, { env, stdio: 'inherit', timeout: 300_000 });
-rmSync(userData, { recursive: true, force: true });
+// On Windows the web view's helper processes can keep files open for a moment after the app has
+// quit, so retry the cleanup; a leftover temporary folder must not fail the test.
+try {
+  rmSync(userData, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+} catch (err) {
+  console.warn(`Could not remove the temporary data folder (${err.code}); leaving it.`);
+}
 if (result.error) console.error(result.error.message);
 process.exit(result.status ?? 1);
