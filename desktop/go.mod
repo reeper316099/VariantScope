@@ -36,3 +36,5 @@ require (
 )
 
 replace github.com/wailsapp/wails/v2 => ./third_party/wails
+
+replace github.com/wailsapp/go-webview2 => ./third_party/go-webview2

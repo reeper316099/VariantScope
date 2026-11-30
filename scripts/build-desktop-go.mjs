@@ -34,6 +34,8 @@ const wails = spawnSync(
     '-skipbindings', // the bridge calls window.go directly; no generated JS/TS files needed
     '-trimpath',
     ...(platform ? ['-platform', platform] : []),
+    // Linux: use WebKitGTK 4.1 (the version current Ubuntu ships; 4.0 is no longer available).
+    ...(process.platform === 'linux' ? ['-tags', 'webkit2_41'] : []),
     '-ldflags',
     `-s -w -X main.version=${version}`,
   ],

@@ -555,6 +555,74 @@ static gboolean onDragDrop(GtkWidget* self, GdkDragContext* context, gint x, gin
 }
 
 // WebView
+// VariantScope patch (see desktop/third_party/PATCHES.md): the window may only show the app's
+// own page. The origin ("scheme://host[:port]") of the first page loaded is remembered; any
+// navigation elsewhere and every new window is refused, and permission requests (camera,
+// microphone, location, notifications) are denied.
+static char *vsStartOrigin = NULL;
+
+// Remembers the origin of the app's own page from its first address.
+static void vsRememberStart(const char *url)
+{
+    if (vsStartOrigin != NULL || url == NULL)
+    {
+        return;
+    }
+    const char *afterScheme = strstr(url, "://");
+    if (afterScheme == NULL)
+    {
+        return;
+    }
+    const char *pathStart = strchr(afterScheme + 3, '/');
+    size_t length = pathStart == NULL ? strlen(url) : (size_t)(pathStart - url);
+    vsStartOrigin = g_strndup(url, length);
+}
+
+// True when uri has exactly the app's origin (followed by a path, query, fragment or nothing).
+static gboolean vsIsAppURI(const char *uri)
+{
+    if (vsStartOrigin == NULL || uri == NULL)
+    {
+        return FALSE;
+    }
+    size_t length = strlen(vsStartOrigin);
+    if (g_ascii_strncasecmp(uri, vsStartOrigin, length) != 0)
+    {
+        return FALSE;
+    }
+    char next = uri[length];
+    return next == '\0' || next == '/' || next == '?' || next == '#';
+}
+
+// Refuses navigation away from the app and all new windows.
+static gboolean vsDecidePolicy(WebKitWebView *webview, WebKitPolicyDecision *decision, WebKitPolicyDecisionType type, gpointer data)
+{
+    if (type == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION)
+    {
+        webkit_policy_decision_ignore(decision);
+        return TRUE;
+    }
+    if (type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION)
+    {
+        WebKitNavigationAction *action = webkit_navigation_policy_decision_get_navigation_action(WEBKIT_NAVIGATION_POLICY_DECISION(decision));
+        const char *uri = webkit_uri_request_get_uri(webkit_navigation_action_get_request(action));
+        if (vsIsAppURI(uri) || g_strcmp0(uri, "about:blank") == 0)
+        {
+            return FALSE; // let WebKit go ahead as normal
+        }
+        webkit_policy_decision_ignore(decision);
+        return TRUE;
+    }
+    return FALSE;
+}
+
+// Denies every permission request without asking.
+static gboolean vsDenyPermission(WebKitWebView *webview, WebKitPermissionRequest *request, gpointer data)
+{
+    webkit_permission_request_deny(request);
+    return TRUE;
+}
+
 GtkWidget *SetupWebview(void *contentManager, GtkWindow *window, int hideWindowOnClose, int gpuPolicy, int disableWebViewDragAndDrop, int enableDragAndDrop)
 {
     GtkWidget *webview = webkit_web_view_new_with_user_content_manager((WebKitUserContentManager *)contentManager);
@@ -565,6 +633,9 @@ GtkWidget *SetupWebview(void *contentManager, GtkWindow *window, int hideWindowO
     WebKitWebContext *context = webkit_web_context_get_default();
     webkit_web_context_register_uri_scheme(context, "wails", (WebKitURISchemeRequestCallback)processURLRequest, NULL, NULL);
     g_signal_connect(G_OBJECT(webview), "load-changed", G_CALLBACK(webviewLoadChanged), NULL);
+    // VariantScope patch: no navigation away, no new windows, no permissions.
+    g_signal_connect(G_OBJECT(webview), "decide-policy", G_CALLBACK(vsDecidePolicy), NULL);
+    g_signal_connect(G_OBJECT(webview), "permission-request", G_CALLBACK(vsDenyPermission), NULL);
 
     if(disableWebViewDragAndDrop)
     {
@@ -620,6 +691,7 @@ void DevtoolsEnabled(void *webview, int enabled, bool showInspector)
 
 void LoadIndex(void *webview, char *url)
 {
+    vsRememberStart(url); // VariantScope patch
     webkit_web_view_load_uri(WEBKIT_WEB_VIEW(webview), url);
 }
 

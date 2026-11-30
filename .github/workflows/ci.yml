@@ -105,3 +105,54 @@ jobs:
           name: electron-e2e-results
           path: test-results/
           if-no-files-found: ignore
+
+  # The Go (Wails) desktop app: Go tests and a full build on all three systems, then the real-app
+  # self-tests (navigation must be blocked; TP53 must load). The self-tests have never run on
+  # Linux or Windows before, so they are allowed to fail for now (see docs/go-port/).
+  desktop-go:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: Linux libraries for the system web view (GTK 3, WebKitGTK 4.1)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb
+      - run: npm ci
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+      - name: Go tests
+        working-directory: desktop
+        run: |
+          npm --prefix .. run build:desktop
+          go vet .
+          go test -count=1 .
+      - name: Build the Go app
+        run: node scripts/build-desktop-go.mjs
+      - name: App size
+        run: |
+          du -sh desktop/build/bin/* | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Self-test, navigation (real app)
+        continue-on-error: true
+        run: node scripts/selftest-desktop-go.mjs nav
+      - name: Self-test, TP53 with live data (real app)
+        continue-on-error: true
+        run: node scripts/selftest-desktop-go.mjs gene
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop-go-${{ matrix.os }}
+          path: desktop/build/bin/
+          if-no-files-found: error

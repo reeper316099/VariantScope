@@ -504,6 +504,12 @@ func (f *Frontend) setupChromium() {
 	chromium.MessageWithAdditionalObjectsCallback = f.processMessageWithAdditionalObjects
 	chromium.WebResourceRequestedCallback = f.processRequest
 	chromium.NavigationCompletedCallback = f.navigationCompleted
+	// VariantScope patch (see desktop/third_party/PATCHES.md): the window may only show the app's
+	// own page, and never opens a second window.
+	chromium.NavigationStartingCallback = f.vsNavigationStarting
+	chromium.NewWindowRequestedCallback = func(_ *edge.ICoreWebView2, args *edge.ICoreWebView2NewWindowRequestedEventArgs) {
+		_ = args.PutHandled(true) // handled without a new window: window.open returns null
+	}
 	chromium.AcceleratorKeyCallback = func(vkey uint) bool {
 		if vkey == w32.VK_F12 && f.devtoolsEnabled {
 			var keyState [256]byte
@@ -609,7 +615,9 @@ func (f *Frontend) setupChromium() {
 	// Set background colour
 	f.WindowSetBackgroundColour(f.frontendOptions.BackgroundColour)
 
-	chromium.SetGlobalPermission(edge.CoreWebView2PermissionStateAllow)
+	// VariantScope patch: deny every permission request (camera, microphone, location,
+	// notifications...) instead of allowing them all.
+	chromium.SetGlobalPermission(edge.CoreWebView2PermissionStateDeny)
 	chromium.AddWebResourceRequestedFilter("*", edge.COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)
 	chromium.Navigate(f.startURL.String())
 }
@@ -1049,5 +1057,24 @@ func (f *Frontend) startSecondInstanceProcessor() {
 			f.frontendOptions.SingleInstanceLock.OnSecondInstanceLaunch != nil {
 			f.frontendOptions.SingleInstanceLock.OnSecondInstanceLaunch(secondInstanceData)
 		}
+	}
+}
+
+// VariantScope patch: cancels any navigation that would leave the app's own origin (scheme, host
+// and port of the start page). The app opens external links itself, through its allowlist.
+func (f *Frontend) vsNavigationStarting(_ *edge.ICoreWebView2, args *edge.ICoreWebView2NavigationStartingEventArgs) {
+	uri, err := args.GetUri()
+	if err == nil && uri == "about:blank" {
+		return
+	}
+	if err == nil {
+		if target, perr := url.Parse(uri); perr == nil &&
+			strings.EqualFold(target.Scheme, f.startURL.Scheme) &&
+			strings.EqualFold(target.Host, f.startURL.Host) {
+			return
+		}
+	}
+	if cerr := args.PutCancel(true); cerr != nil {
+		f.logger.Error("could not cancel navigation to %s: %v", uri, cerr)
 	}
 }
