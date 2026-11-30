@@ -26,8 +26,10 @@ if (wailsJson.info.productVersion !== version) {
 
 run('npm', ['run', 'build:desktop']);
 const startedAt = Date.now();
+// Called directly, never through a shell: a shell would split the -ldflags value at its spaces.
+// (On Windows that means naming wails.exe, because only a shell looks up the .exe ending.)
 const wails = spawnSync(
-  'wails',
+  process.platform === 'win32' ? 'wails.exe' : 'wails',
   [
     'build',
     '-s', // the UI was built above
@@ -39,8 +41,12 @@ const wails = spawnSync(
     '-ldflags',
     `-s -w -X main.version=${version}`,
   ],
-  { cwd: DESKTOP, stdio: 'inherit', shell: process.platform === 'win32' },
+  { cwd: DESKTOP, stdio: 'inherit' },
 );
+if (wails.error) {
+  console.error(`Could not start wails: ${wails.error.message}`);
+  process.exit(1);
+}
 if (wails.status !== 0) {
   // On macOS, Wails' own signing step fails inside iCloud Drive (file metadata) after the app was
   // built; the signing below replaces it. Anything else, or a missing fresh app, is a real failure.
