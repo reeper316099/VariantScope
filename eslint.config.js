@@ -35,9 +35,9 @@ export default [
     },
     rules: securityRules,
   },
-  // Electron main process and tooling run in Node (ES modules).
+  // Shared config and tooling run in Node (ES modules).
   {
-    files: ['electron/**/*.js', 'scripts/**/*.mjs', '*.config.js', 'tests/**/*.js'],
+    files: ['config/**/*.js', 'scripts/**/*.mjs', '*.config.js', 'tests/**/*.js'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: globals.node },
     rules: securityRules,
   },
@@ -54,7 +54,7 @@ export default [
   },
   // The preload script must be CommonJS because it runs sandboxed.
   {
-    files: ['electron/**/*.cjs', 'scripts/**/*.cjs'],
+    files: ['scripts/**/*.cjs'],
     languageOptions: { ecmaVersion: 2023, sourceType: 'commonjs', globals: globals.node },
     rules: securityRules,
   },

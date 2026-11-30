@@ -1,6 +1,6 @@
 // Builds the Go (Wails) desktop app for this computer: the shared UI with Vite, then the Go app
-// with the version from package.json. On macOS it then ad-hoc signs the app, like
-// scripts/adhoc-sign.cjs does for Electron (no Apple certificate is used).
+// with the version from package.json. On macOS it then ad-hoc signs the app (no Apple
+// certificate is used).
 // Usage: node scripts/build-desktop-go.mjs [wails platform, e.g. darwin/arm64] [--installer]
 // --installer (Windows only) also makes the NSIS installer. It installs for the current user (no
 // administrator needed, like the Electron installer) and, if the PC has no WebView2 runtime,

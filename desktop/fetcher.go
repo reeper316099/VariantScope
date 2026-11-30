@@ -2,7 +2,7 @@ package main
 
 // Fetches data from the allowlisted public APIs for the page: https only, a 20 s timeout, one
 // retry, a 25 MB size limit, a minimum gap between requests to the same host, no redirects, and
-// saved responses on disk. Same behaviour as electron/fetcher.js.
+// saved responses on disk. Same behaviour as the Electron app had (VariantScope up to 0.6.0).
 
 import (
 	"bytes"

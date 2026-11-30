@@ -6,7 +6,7 @@ import './styles/components.css';
 import { cacheClearResponses } from './core/cache.js';
 import { variantsToCsv } from './core/csv.js';
 import { formatAge, formatCount, formatDateTime } from './core/format.js';
-import { HttpError, isElectron } from './core/http.js';
+import { HttpError, isDesktop } from './core/http.js';
 import {
   clearLibrary,
   groupsOfEntry,
@@ -172,7 +172,7 @@ function showHome() {
 // Loads the folder layout, forgetting genes that are no longer saved. Folders are a desktop-app
 // feature: the web version returns null here and never reads or writes folder data.
 function currentLayout(symbols) {
-  if (!isElectron()) return null;
+  if (!isDesktop()) return null;
   const { state, changed } = pruneGenes(loadFolders(), symbols);
   if (changed) saveFolders(state);
   return state;
@@ -295,7 +295,7 @@ function showFatal(symbol, err) {
     };
   } else if (err instanceof HttpError && err.kind === 'offline') {
     banner =
-      isElectron() || navigator.onLine === false
+      isDesktop() || navigator.onLine === false
         ? {
             kind: 'error',
             text: `You appear to be offline and ${symbol} has not been cached yet. Connect to the internet, or open a gene you have viewed before (see Recent).`,
@@ -348,7 +348,7 @@ function buildBanners(result) {
     });
   }
   if (
-    !isElectron() &&
+    !isDesktop() &&
     ['clinvar', 'alphafold', 'gnomadVariants', 'constraint'].some(
       (k) => result[k].status === 'failed' && result[k].kind === 'offline',
     ) &&
@@ -542,15 +542,15 @@ $('view-fullscreen').addEventListener('click', () =>
 );
 $('view-png').addEventListener('click', () => exportPng());
 $('about-button').addEventListener('click', () => {
-  $('about-version').textContent = `${__APP_VERSION__}${isElectron() ? ' (desktop)' : ' (web)'}`;
+  $('about-version').textContent = `${__APP_VERSION__}${isDesktop() ? ' (desktop)' : ' (web)'}`;
   $('about-dialog').showModal();
 });
 
-// ---------- Export (native Save dialog in Electron, download in the browser) ----------
+// ---------- Export (native Save dialog in the desktop app, download in the browser) ----------
 
-// Saves text or bytes: through the main process in Electron, as a download in the browser.
+// Saves text or bytes: through the desktop app's Save dialog, or as a download in the browser.
 async function saveFile(kind, name, data) {
-  if (isElectron()) return window.api.saveFile(kind, name, data);
+  if (isDesktop()) return window.api.saveFile(kind, name, data);
   const type = kind === 'csv' ? 'text/csv;charset=utf-8' : 'image/png';
   const url = URL.createObjectURL(new Blob([data], { type }));
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
@@ -582,14 +582,14 @@ renderLibrary(); // the home page is the first thing shown
 
 // Shows which build is running (desktop app with its version, or the web version).
 async function showEnvironment() {
-  const info = isElectron() ? await window.api.getAppInfo() : null;
+  const info = isDesktop() ? await window.api.getAppInfo() : null;
   $('env-label').textContent = info
     ? `Desktop app v${info.version} (${info.platform})`
     : 'Web version';
 }
 showEnvironment();
 
-// The Electron menu sends fixed action names as "vs:menu" events; unknown names are ignored.
+// The desktop app's menu sends fixed action names as "vs:menu" events; unknown names are ignored.
 window.addEventListener('vs:menu', (event) => {
   const actions = {
     'focus-search': () => search.focus(),
@@ -609,7 +609,7 @@ window.addEventListener('vs:menu', (event) => {
 });
 
 // Browser build: Ctrl/Cmd+K focuses search, Ctrl/Cmd+D toggles dark mode, Ctrl/Cmd+E exports CSV.
-if (!isElectron()) {
+if (!isDesktop()) {
   window.addEventListener('keydown', (event) => {
     if (!(event.ctrlKey || event.metaKey)) return;
     const actions = { k: () => search.focus(), d: toggleTheme, e: exportCsv };
@@ -623,7 +623,7 @@ if (!isElectron()) {
 // Desktop: open external links in the system browser through the allowlisted bridge.
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('a[data-external]');
-  if (link && isElectron()) {
+  if (link && isDesktop()) {
     event.preventDefault();
     window.api.openExternal(link.href);
   }

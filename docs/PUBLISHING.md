@@ -40,8 +40,8 @@ If Git asks you to sign in, use a [personal access token](https://github.com/set
 
 1. Open the repository's **Actions** tab. A **CI** run starts from your push.
 2. The `test` job (lint, unit tests, web build, browser end-to-end tests) should go green. The end-to-end tests use the live public APIs, so give it about 10 to 15 minutes. If a test fails once with a network error, re-run the job (CI retries each test once already).
-3. The `package-smoke` job builds the desktop app (without installers) on Linux, Windows and macOS. This is the first real check of those platforms. If one fails, open it and read the error before tagging a release.
-4. The `electron-e2e` job is best effort and is allowed to fail on its first runs (Linux sandbox setup). Failure there does not block anything.
+3. The `desktop-go` job builds, packages, installs and self-tests the Go desktop app on Linux, Windows and macOS. If one fails, open it and read the error before tagging a release.
+4. The `desktop-e2e` job runs the desktop end-to-end tests against the real app on Windows.
 
 ## 5. Turn on GitHub Pages
 
@@ -57,9 +57,9 @@ This builds all installers on all three systems but **publishes nothing**.
 
 1. **Actions** tab → **Release** → **Run workflow** → run it on `main`.
 2. When it finishes, open the run and download the `installers-…` artifacts. Check each system produced its files:
-   - macOS: `VariantScope-0.1.0-mac-arm64.dmg` and `…-mac-x64.dmg`
-   - Windows: `VariantScope-Setup-0.1.0-win-x64.exe` and `VariantScope-Portable-0.1.0-win-x64.exe`
-   - Linux: `VariantScope-0.1.0-linux-x64.AppImage` and `…-linux-x64.deb`
+   - macOS: `VariantScope-<version>-mac-universal.dmg`
+   - Windows: `VariantScope-Setup-<version>-win-x64.exe` and `VariantScope-Portable-<version>-win-x64.exe` (and the Store package in the separate `store-package-windows` artifact)
+   - Linux: `VariantScope-<version>-linux-amd64.deb` and `VariantScope-<version>-linux-x64.tar.gz`
 
 ## 7. Tag the release and push the tag
 
@@ -85,7 +85,7 @@ git push origin v0.1.0
 
 1. The release is **published**, not a draft, and lists installers for all three systems plus `SHA256SUMS.txt`.
 2. Verify one download against `SHA256SUMS.txt` (see the README).
-3. **macOS:** download the arm64 DMG, open it, drag the app to Applications and open it. You should see the Gatekeeper prompt described in the README; follow those steps and check they match what you see.
+3. **macOS:** download the universal DMG, open it, drag the app to Applications and open it. You should see the Gatekeeper prompt described in the README; follow those steps and check they match what you see.
 4. Search `TP53`, click the `p.Arg175His` row and confirm the 3D view zooms to it with a label. Try **File → Export CSV**, **Export PNG** and the **Fullscreen** button (these two features are the ones the automated tests do not cover).
 5. Quit and reopen the app: the window should return to the same size and TP53 should load almost instantly (disk cache).
 6. Turn Wi-Fi off, reopen the app and search TP53: you should see the "Offline: showing cached data" banner. Then search a gene you have not opened before: you should get a clear message, not a hang.

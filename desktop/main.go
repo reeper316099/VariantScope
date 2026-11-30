@@ -121,7 +121,7 @@ func pageMiddleware(app *App) assetserver.Middleware {
 }
 
 // The page's security policy: no network access at all (all data goes through Go), only our
-// own scripts and styles. It must match buildCsp('electron') in electron/csp.js; csp_test.go
+// own scripts and styles. It must match buildCsp('desktop') in config/csp.js; csp_test.go
 // checks this against the built index.html.
 var contentSecurityPolicy = fmt.Sprint(
 	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; ",

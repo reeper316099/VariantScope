@@ -1,8 +1,9 @@
 name: Release
 
-# Pushing a tag like v0.1.0 builds installers on Windows, macOS and Linux and publishes a GitHub
-# Release. Running it by hand (Actions tab -> Release -> Run workflow) is a DRY RUN: it builds
-# everything and keeps the installers as workflow artifacts, but publishes nothing.
+# Pushing a tag like v0.7.0 builds the Go desktop app's installers on Windows, macOS and Linux
+# and publishes a GitHub Release. Running it by hand (Actions tab -> Release -> Run workflow) is a
+# DRY RUN: it builds everything and keeps the installers as workflow artifacts, but publishes
+# nothing.
 on:
   push:
     tags: ['v*']
@@ -35,51 +36,69 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # windows-2022, not windows-latest: only the 2022 image includes NSIS (the installer tool).
+        os: [ubuntu-latest, windows-2022, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: desktop/go.mod
+          cache-dependency-path: desktop/go.sum
+      - name: Linux libraries for the system web view (GTK 3, WebKitGTK 4.1)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
       - run: npm ci
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
       # The tag is the single source of truth for the version: v1.2.3 builds app version 1.2.3, so
       # the tag and package.json can never disagree. (npm stops if the tag is not a valid version.)
       - name: Set the app version from the tag
         if: github.event_name == 'push'
-        shell: bash
         run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
       - run: npm run lint
       - run: npm test
-      - run: npm run build:electron
-      - name: Build installers (and upload them to the draft release on tag pushes)
-        shell: bash
+      - name: Go tests
+        working-directory: desktop
+        run: |
+          npm --prefix .. run build:desktop
+          go vet .
+          go test -count=1 .
+      - name: Build the app
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            node scripts/build-desktop-go.mjs darwin/universal
+          else
+            node scripts/build-desktop-go.mjs --installer
+          fi
+      - name: Package the installers
+        run: |
+          node scripts/package-desktop-go.mjs
+          ls -l release-go*
+      - name: Upload the installers to the draft release
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ "${{ github.event_name }}" = "push" ]; then PUBLISH=always; else PUBLISH=never; fi
-          npx electron-builder --publish "$PUBLISH"
-      # Windows only: also builds the Microsoft Store package. It is NOT put on the GitHub Release
-      # (it is unsigned until the Store signs it); you upload it to Partner Center by hand.
-      - name: Build the Microsoft Store package
-        if: matrix.os == 'windows-latest'
-        run: npx electron-builder --win appx --publish never
+        run: gh release upload "$GITHUB_REF_NAME" release-go/* --clobber
       - uses: actions/upload-artifact@v7
         with:
           name: installers-${{ matrix.os }}
-          path: |
-            release/*.dmg
-            release/*.exe
-            release/*.AppImage
-            release/*.deb
+          path: release-go/*
           if-no-files-found: error
+      # The Microsoft Store package is NOT put on the GitHub Release (it is unsigned until the
+      # Store signs it); you upload it to Partner Center by hand. See docs/MICROSOFT_STORE.md.
       - uses: actions/upload-artifact@v7
-        if: matrix.os == 'windows-latest'
+        if: runner.os == 'Windows'
         with:
           name: store-package-windows
-          path: release/*.appx
+          path: release-go-store/*.msix
           if-no-files-found: error
 
   # Adds SHA256SUMS.txt and publishes the draft, only when every platform succeeded.

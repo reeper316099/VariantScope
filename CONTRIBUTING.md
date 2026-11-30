@@ -34,8 +34,8 @@ The end-to-end tests (`npm run test:e2e`) call the live public APIs, need intern
 3. **No API keys, no paid services, no backend server.** Data comes straight from the public APIs the app already uses.
 4. **Educational only.** No medical advice, and no wording that suggests a variant is harmful to a person. ClinVar's classification is always shown with its source and review status.
 5. **Every function gets a one-line comment** saying what it does and why.
-6. **Keep the security settings.** The desktop app keeps context isolation and the sandbox on, a strict Content Security Policy, no `eval`, and a fixed list of allowed hosts. New hosts or desktop bridge functions need a discussion first.
-7. **Ask before adding a dependency.** The stack is small on purpose: vanilla JavaScript modules, Vite, Electron, 3Dmol.js, Chart.js, Vitest and Playwright.
+6. **Keep the security settings.** The desktop app keeps a strict Content Security Policy, no `eval`, a fixed list of allowed hosts, and the Wails patches that block navigation, new windows and permissions (`desktop/third_party/PATCHES.md`). New hosts or desktop bridge functions need a discussion first.
+7. **Ask before adding a dependency.** The stack is small on purpose: vanilla JavaScript modules, Vite, 3Dmol.js, Chart.js, Vitest and Playwright, plus Go and Wails for the desktop app.
 
 ## Good places to start
 

@@ -13,6 +13,6 @@
     "productName": "VariantScope",
     "copyright": "Copyright © 2026 reeper316099",
     "comments": "Gene variant explorer (AlphaFold, ClinVar, gnomAD). Educational use only.",
-    "productVersion": "0.6.0"
+    "productVersion": "0.7.0"
   }
 }

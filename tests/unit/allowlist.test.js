@@ -1,6 +1,6 @@
 // Tests for the main-process URL allowlist (the security gate for every API request).
 import { describe, expect, it } from 'vitest';
-import { checkApiUrl, isAllowedExternalLink } from '../../electron/allowlist.js';
+import { checkApiUrl, isAllowedExternalLink } from '../../config/allowlist.js';
 
 describe('checkApiUrl', () => {
   it('accepts the four API hosts over https', () => {

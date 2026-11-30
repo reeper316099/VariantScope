@@ -1,21 +1,38 @@
-// Builds build/icon.png (1024), build/icon.ico and build/icon.icns from build/icon.svg.
-// macOS only: it uses Electron to rasterise the SVG, `sips` to resize and `iconutil` for .icns.
-// (On Linux/Windows, just commit the generated files; electron-builder does not need to run this.)
+// Builds build/icon.png (1024), build/icon.ico and build/icon.icns from build/icon.svg, and copies
+// the PNG to desktop/build/appicon.png (the Go app's icon).
+// macOS only: it uses headless Chrome (through Playwright) to draw the SVG, `sips` to resize and
+// `iconutil` for .icns. On Linux/Windows, just use the committed files.
+import { chromium } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import electronPath from 'electron';
 
 const root = path.join(import.meta.dirname, '..');
 const build = path.join(root, 'build');
 const png = path.join(build, 'icon.png');
 
-execFileSync(
-  electronPath,
-  [path.join(import.meta.dirname, 'render-icon.cjs'), path.join(build, 'icon.svg'), png],
-  { stdio: 'inherit' },
-);
+// Draws the SVG at exactly 1024x1024 with a transparent background in headless Chrome (the
+// installed Google Chrome, as the browser tests use; it never opens a window).
+const browser = await chromium.launch({ channel: 'chrome', headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1024, height: 1024 },
+    deviceScaleFactor: 1,
+  });
+  const svg = readFileSync(path.join(build, 'icon.svg'), 'utf8').replace(
+    '<svg ',
+    '<svg style="display:block" ',
+  );
+  await page.setContent(`<body style="margin:0;background:transparent">${svg}</body>`);
+  await page.screenshot({
+    path: png,
+    omitBackground: true,
+    clip: { x: 0, y: 0, width: 1024, height: 1024 },
+  });
+} finally {
+  await browser.close();
+}
 
 // Resizes the master PNG to a square size with sips.
 const resize = (size, out) =>
@@ -58,4 +75,5 @@ writeFileSync(
   Buffer.concat([header, ...entries, ...images.map((i) => i.data)]),
 );
 rmSync(work, { recursive: true, force: true });
-console.log('wrote icon.png, icon.ico, icon.icns in build/');
+copyFileSync(png, path.join(root, 'desktop', 'build', 'appicon.png'));
+console.log('wrote icon.png, icon.ico, icon.icns in build/ and desktop/build/appicon.png');

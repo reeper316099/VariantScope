@@ -1,4 +1,4 @@
-// Runs a command with a hard time limit and kills its whole process tree (including any Electron
+// Runs a command with a hard time limit and kills its whole process tree (including any app
 // windows it opened) when time runs out, so a stuck app test never needs a manual quit.
 // Usage: node scripts/with-timeout.mjs <seconds> <command> [args...]   (exit code 124 on timeout)
 import { spawn } from 'node:child_process';

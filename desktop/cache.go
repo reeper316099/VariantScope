@@ -1,7 +1,7 @@
 package main
 
 // Saved API responses: one JSON file per request in <data folder>/api-cache. The format and file
-// names are the same as the Electron app's (electron/disk-cache.js), so genes saved by the
+// names are the same as the Electron app's (VariantScope up to 0.6.0), so genes saved by the
 // Electron version open in the Go version too.
 
 import (

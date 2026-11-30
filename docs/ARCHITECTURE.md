@@ -6,11 +6,11 @@ How the app is put together, written so you can explain it. Educational use only
 
 One codebase ships three ways:
 
-| Way                         | What runs                             | Where the network calls happen                     |
-| --------------------------- | ------------------------------------- | -------------------------------------------------- |
-| Desktop app (Electron)      | The page inside a locked-down window  | The **main process** (a separate, trusted program) |
-| Web version (GitHub Pages)  | The same page in a normal browser tab | The **page itself**, with plain `fetch`            |
-| From source (`npm run dev`) | The same page on a local dev server   | The page itself                                    |
+| Way                         | What runs                             | Where the network calls happen          |
+| --------------------------- | ------------------------------------- | --------------------------------------- |
+| Desktop app (Go + Wails)    | The page in the system's web view     | **Go**, in the app itself (trusted)     |
+| Web version (GitHub Pages)  | The same page in a normal browser tab | The **page itself**, with plain `fetch` |
+| From source (`npm run dev`) | The same page on a local dev server   | The page itself                         |
 
 The page code does not care which one it is in. It calls one function, `getJson` (`src/core/http.js`), and that function picks the path.
 
@@ -23,17 +23,22 @@ src/
   core/               logic with no DOM: fetching, parsing, joining, stats, saving
   ui/                 drawing code: 3D viewer, plot, table, cards, home page, dialogs
   styles/             tokens.css (colours), components.css, layout
-electron/
-  main.js             creates the window, security rules, IPC handlers
-  preload.cjs         the only bridge between the page and the main process
-  fetcher.js          network calls for the page (allowlist, timeout, rate limit, size cap)
-  allowlist.js        the four API hosts, https only
-  disk-cache.js       saved responses as files, one tag per gene
-  csp.js, menu.js     the Content-Security-Policy and the application menu
+desktop/              the Go desktop app (Wails)
+  main.go             opens the window: security header, single instance, window size
+  app.go              the functions the page may call (bound by Wails)
+  bridge/             wails-bridge.js: gives the page window.api (same shape on every system)
+  fetcher.go          network calls for the page (allowlist, timeout, rate limit, size cap)
+  allowlist.go        the four API hosts, https only (same lists as config/allowlist.js)
+  cache.go            saved responses as files, one tag per gene
+  preferences.go      the saved-genes list, folders, theme and recent searches (preferences.json)
+  features.go, menu.go  Save dialog, opening links, the application menu
+  selftest.go, e2e.go test hooks, off unless a test switches them on
+  third_party/        patched copies of Wails and go-webview2 (see PATCHES.md)
+config/               allowlist.js and csp.js, shared by the website build and the tests
 tests/
   unit/               Vitest (logic, no browser)
-  e2e/                Playwright (web in Chrome, desktop through Electron)
-scripts/              icons, ad-hoc signing, dev launcher, the test timeout watchdog
+  e2e/                Playwright: the website in Chrome, and the desktop app on Windows
+scripts/              building and packaging the desktop app, self-tests, benchmarks, icons
 .github/workflows/    ci.yml, pages.yml, release.yml
 docs/                 this file, PUBLISHING.md, screenshots
 ```
@@ -77,7 +82,7 @@ It is a separate request from the main UniProt lookup on purpose, so genes saved
 
 `getJson(url, options)` in `src/core/http.js`:
 
-- **Desktop:** calls `window.api.fetchJson`, which goes over IPC to `electron/fetcher.js`. That checks the allowlist (four hosts, https only), applies a 20 second timeout, one retry, a 25 MB size cap and a per-host rate limit (NCBI 340 ms), refuses redirects, and saves the response to disk.
+- **Desktop:** calls `window.api.fetchJson`, which the bridge passes to Go (`desktop/fetcher.go`). Go checks the allowlist (four hosts, https only), applies a 20 second timeout, one retry, a 25 MB size cap and a per-host rate limit (NCBI 340 ms), refuses redirects, and saves the response to disk.
 - **Browser:** plain `fetch`, plus a memory map and `localStorage` as the saved copy.
 
 Both paths tag the saved copy with the gene ("group"). That tag is how the home page can size and delete one gene's data without opening files.
@@ -91,11 +96,11 @@ Both paths tag the saved copy with the gene ("group"). That tag is how the home 
 
 Where it lives:
 
-| Data           | Desktop                                                       | Web                                    |
-| -------------- | ------------------------------------------------------------- | -------------------------------------- |
-| API responses  | files `api-cache/<GENE>~<hash>.json` in the app data folder   | `localStorage`, keys `http:<GENE>:...` |
-| Home page list | `localStorage` key `library` (in the app's own Local Storage) | same                                   |
-| Folder layout  | `localStorage` key `folders`                                  | **not used**                           |
+| Data           | Desktop                                                     | Web                                    |
+| -------------- | ----------------------------------------------------------- | -------------------------------------- |
+| API responses  | files `api-cache/<GENE>~<hash>.json` in the app data folder | `localStorage`, keys `http:<GENE>:...` |
+| Home page list | `preferences.json` item `vs:library` in the app data folder | `localStorage` key `vs:library`        |
+| Folder layout  | `preferences.json` item `vs:folders`                        | **not used**                           |
 
 The web version is limited to about 5 MB per site by the browser.
 
@@ -112,21 +117,21 @@ Folder rules:
 - A folder is **only a label**. No gene data is moved or copied.
 - A gene can be in **several folders**; in none means the top level.
 - Nesting is limited to 6 levels. A folder can't go inside itself or its own subfolders. Sibling names are unique.
-- **Desktop only.** `main.js` returns no layout unless `isElectron()` is true, so the web page shows the flat list and never reads or writes folder data.
+- **Desktop only.** `main.js` returns no layout unless `isDesktop()` is true, so the web page shows the flat list and never reads or writes folder data.
 - Deleting a folder keeps genes by default. "Delete folder and everything inside" deletes only genes that are in no other folder, and lists them first.
 
 ## Desktop security
 
-| Setting                                                             | Why                                                               |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true` | The page can't reach Node.js or the file system                   |
-| Strict Content-Security-Policy, `connect-src 'none'`                | The page can't make network calls; only the main process can      |
-| `app://` custom protocol                                            | Files load from the app, not from `file://`                       |
-| Navigation and new windows blocked                                  | Only allowlisted https links open, and only in the system browser |
-| Permissions denied (except fullscreen for the app's own page)       | No camera, location, notifications                                |
-| No `eval`                                                           | A build plugin removes the single `eval` inside 3Dmol             |
+| Rule                                                 | How                                                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| The page can't reach the computer                    | It runs in the system web view with no Node.js; it can only call the few Go functions below           |
+| Strict Content-Security-Policy, `connect-src 'none'` | The page can't make network calls; only Go can. The policy is in the page and also sent as a header   |
+| Only the app's own page may call Go                  | Wails checks where each call comes from                                                               |
+| Navigation and new windows blocked                   | Patched Wails on all three systems; only allowlisted https links open, and only in the system browser |
+| Permissions denied                                   | Patched Wails: no camera, microphone, location or notifications (Wails allowed them all on Windows)   |
+| No `eval`                                            | A build plugin removes the single `eval` inside 3Dmol                                                 |
 
-The preload script exposes exactly **six** functions: `fetchJson`, `saveFile`, `openExternal`, `getAppInfo`, `listCache`, `deleteCache`. Each validates its arguments, and the main process re-checks every call and that it came from the app's own page. `deleteCache` accepts only `"all"` or a short list of safe gene tags and can only touch the `api-cache` folder.
+`window.api` has six functions (`fetchJson`, `saveFile`, `openExternal`, `getAppInfo`, `listCache`, `deleteCache`) and the `preferences` store. Each checks its arguments, and Go checks every call again. `deleteCache` accepts only `"all"` or a short list of safe gene tags, and can only touch the `api-cache` folder. The patches are listed in `desktop/third_party/PATCHES.md`.
 
 ## The page: panels and selection
 
@@ -137,26 +142,27 @@ The preload script exposes exactly **six** functions: `fetchJson`, `saveFile`, `
 
 ## Build and release
 
-- **Vite** builds three outputs: `dist/web` (Pages), `dist/electron-renderer` (the desktop page) and `dist/e2e` (adds test-only hooks, never shipped).
-- **electron-builder** packages the installers: macOS dmg, Windows installer and portable, Linux AppImage and deb. They are **unsigned**.
-- **ci.yml:** lint and unit tests, sharded browser tests, a packaging smoke test on three operating systems, and a best-effort desktop test on Linux.
+- **Vite** builds three outputs: `dist/web` (Pages), `desktop/frontend/dist` (the desktop page, which Go embeds) and `dist/e2e` (adds test-only hooks, never shipped).
+- **Wails** builds the Go app (`scripts/build-desktop-go.mjs`), and `scripts/package-desktop-go.mjs` makes the installers: a universal macOS `.dmg`, a Windows installer (NSIS) and portable `.exe`, a Linux `.deb` and `.tar.gz`, and the Microsoft Store `.msix`. They are **unsigned** (the Store signs its own copy).
+- **ci.yml:** lint and unit tests, sharded browser tests, the Go app built, packaged, installed and self-tested on three operating systems, and the desktop end-to-end tests on Windows.
 - **pages.yml:** builds the web version and deploys it to GitHub Pages.
 - **release.yml:** pushing a tag like `v0.3.0` builds the installers on three operating systems and publishes a GitHub Release. The tag is the single source of the version. Never create the release by hand on GitHub's website.
 
 ## Testing
 
-- **Unit (Vitest):** logic in `src/core` and `electron/`, including the join, stats, cache, freshness, library and folders.
+- **Unit (Vitest):** logic in `src/core` and `config/`, including the join, stats, cache, freshness, library and folders.
+- **Go (`go test` in `desktop/`):** the allowlist, fetching (against a local fake server), saved data, preferences, the menu, saving files and the test hooks.
 - **Browser (Playwright):** the web build in headless Chrome against the live APIs.
-- **Desktop (Playwright + Electron):** security checks, search over IPC, menus, saved genes, folders, offline mode. It runs invisibly with a throwaway data folder, under `scripts/with-timeout.mjs` so a stuck run is killed.
-
-Test-only hooks (`window.__vsTest`, `data-selected-*` attributes) exist only in the `--mode e2e` build.
+- **Desktop on Windows (Playwright through WebView2):** security checks, search through Go, menus, exports, saved genes, folders, offline mode, run against the real built app.
+- **Desktop self-tests on all three systems:** the built app blocks navigation and loads TP53, with its window hidden (`scripts/selftest-desktop-go.mjs`).
 
 ## Known limits
 
 - Only single-residue missense variants are plotted; other ClinVar records are counted but not drawn.
 - Large genes load at most 1,500 ClinVar variants (pathogenic and benign first), so VUS and conflicting records are under-represented. The app says so on screen.
 - Installers are unsigned, so Windows and macOS show a warning the first time.
-- Windows, Linux and macOS Intel builds are verified by GitHub Actions only.
+- Windows and Linux builds, and the Intel half of the macOS app, are verified by GitHub Actions only.
+- Playwright can't drive the macOS and Linux web views, so the full desktop end-to-end tests only run on Windows.
 - The web version's storage is about 5 MB per site.
 
 ## Diagram
@@ -202,12 +208,12 @@ subgraph group_library["Saved gene library"]
   node_folderstore["Folder persistence<br/>[folderStore.js]"]
 end
 
-subgraph group_desktop["Desktop integration"]
-  node_electronbridge["Electron bridge<br/>[preload.cjs]"]
-  node_mainprocess["Electron main process<br/>[main.js]"]
-  node_fetcher["Secure fetcher<br/>[fetcher.js]"]
-  node_allowlist["API allowlist<br/>[allowlist.js]"]
-  node_diskcache[("Disk API cache<br/>[disk-cache.js]")]
+subgraph group_desktop["Desktop app (Go)"]
+  node_bridge["Desktop bridge<br/>[wails-bridge.js]"]
+  node_goapp["Go app<br/>[app.go]"]
+  node_fetcher["Secure fetcher<br/>[fetcher.go]"]
+  node_allowlist["API allowlist<br/>[allowlist.go]"]
+  node_diskcache[("Disk API cache<br/>[cache.go]")]
 end
 
 node_user(("Researcher"))
@@ -230,9 +236,9 @@ node_uniprot -->|"requests JSON"| node_http
 node_pipeline -.->|"provides summary"| node_summary
 node_pipeline -.->|"provides variants"| node_tablemodel
 node_http -->|"reads and writes"| node_browsercache
-node_http -->|"fetches via IPC"| node_electronbridge
-node_electronbridge -.->|"dispatches IPC"| node_mainprocess
-node_mainprocess -->|"uses fetch service"| node_fetcher
+node_http -->|"fetches through the bridge"| node_bridge
+node_bridge -.->|"calls Go"| node_goapp
+node_goapp -->|"uses fetch service"| node_fetcher
 node_fetcher -->|"checks hosts"| node_allowlist
 node_fetcher -->|"caches responses"| node_diskcache
 node_fetcher -->|"fetches HTTPS"| node_externalapis
@@ -266,11 +272,11 @@ click node_tablemodel "https://github.com/reeper316099/variantscope/blob/main/sr
 click node_http "https://github.com/reeper316099/variantscope/blob/main/src/core/http.js"
 click node_browsercache "https://github.com/reeper316099/variantscope/blob/main/src/core/cache.js"
 click node_freshness "https://github.com/reeper316099/variantscope/blob/main/src/core/freshness.js"
-click node_electronbridge "https://github.com/reeper316099/variantscope/blob/main/electron/preload.cjs"
-click node_mainprocess "https://github.com/reeper316099/variantscope/blob/main/electron/main.js"
-click node_fetcher "https://github.com/reeper316099/variantscope/blob/main/electron/fetcher.js"
-click node_allowlist "https://github.com/reeper316099/variantscope/blob/main/electron/allowlist.js"
-click node_diskcache "https://github.com/reeper316099/variantscope/blob/main/electron/disk-cache.js"
+click node_bridge "https://github.com/reeper316099/variantscope/blob/main/desktop/bridge/wails-bridge.js"
+click node_goapp "https://github.com/reeper316099/variantscope/blob/main/desktop/app.go"
+click node_fetcher "https://github.com/reeper316099/variantscope/blob/main/desktop/fetcher.go"
+click node_allowlist "https://github.com/reeper316099/variantscope/blob/main/desktop/allowlist.go"
+click node_diskcache "https://github.com/reeper316099/variantscope/blob/main/desktop/cache.go"
 click node_viewer "https://github.com/reeper316099/variantscope/blob/main/src/ui/viewer3d.js"
 click node_plot "https://github.com/reeper316099/variantscope/blob/main/src/ui/lollipop.js"
 click node_table "https://github.com/reeper316099/variantscope/blob/main/src/ui/table.js"
@@ -293,5 +299,5 @@ class node_pipeline,node_uniprot,node_alphafold,node_clinvar,node_gnomad,node_pa
 class node_http,node_browsercache,node_freshness toneAmber
 class node_search,node_app,node_viewer,node_plot,node_table,node_cards,node_selection,node_csv,node_externalapis toneMint
 class node_library,node_home,node_folders,node_folderstore toneRose
-class node_electronbridge,node_mainprocess,node_fetcher,node_allowlist,node_diskcache,node_user toneIndigo
+class node_bridge,node_goapp,node_fetcher,node_allowlist,node_diskcache,node_user toneIndigo
 ```

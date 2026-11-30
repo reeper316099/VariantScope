@@ -8,7 +8,7 @@ import (
 )
 
 // The CSP header Go sends must be exactly the <meta> CSP the Vite build put in index.html
-// (buildCsp('electron') in electron/csp.js), so the two layers can never disagree.
+// (buildCsp('desktop') in config/csp.js), so the two layers can never disagree.
 func TestCSPMatchesBuiltPage(t *testing.T) {
 	page, err := os.ReadFile("frontend/dist/index.html")
 	if err != nil {

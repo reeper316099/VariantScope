@@ -31,7 +31,7 @@ export function clear(node) {
   node.replaceChildren();
 }
 
-// Creates a link that opens in a new tab/window (Electron routes it to the system browser).
+// Creates a link that opens in a new tab/window (the desktop app sends it to the system browser).
 export function externalLink(href, text, label) {
   return el('a', {
     href,

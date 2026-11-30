@@ -1,6 +1,6 @@
 package main
 
-// The application menu, the same items as the Electron app (electron/menu.js). Menu actions reach
+// The application menu, the same items as the Electron app had (up to 0.6.0). Menu actions reach
 // the page as a "vs:menu" event with a fixed name, never with user data.
 
 import (

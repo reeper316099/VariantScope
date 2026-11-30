@@ -21,7 +21,7 @@ import (
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-// The gene timing script, shared with the Electron benchmark (scripts/bench-gene.mjs).
+// The gene timing script, also used by scripts/bench-gene.mjs (which timed Electron the same way).
 //
 //go:embed selftest/gene.js
 var geneScript string

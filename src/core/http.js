@@ -1,5 +1,5 @@
 // The HTTP adapter: every network call in the app goes through getJson().
-// Electron: window.api.fetchJson (main process: no CORS, rate limits, allowlist, disk cache).
+// Desktop app: window.api.fetchJson (Go: no CORS, rate limits, allowlist, saved files on disk).
 // Browser: plain fetch() plus the localStorage cache. Nothing else in src/ knows which one runs.
 import { cacheGet, cacheSet } from './cache.js';
 import { groupFor } from './freshness.js';
@@ -16,8 +16,8 @@ export class HttpError extends Error {
   }
 }
 
-// True when running inside the Electron preload bridge.
-export const isElectron = () =>
+// True when running inside the desktop app (its bridge provides window.api).
+export const isDesktop = () =>
   typeof window !== 'undefined' && typeof window.api?.fetchJson === 'function';
 
 // Rejects as soon as `signal` aborts, so a new search can cancel in-flight work.
@@ -31,8 +31,8 @@ function abortable(promise, signal) {
   });
 }
 
-// Desktop path: ask the main process, then translate its reply into data or an HttpError.
-async function viaElectron(url, options) {
+// Desktop path: ask the desktop app, then translate its reply into data or an HttpError.
+async function viaDesktop(url, options) {
   const { method, body, responseType, noCache, group } = options;
   const reply = await abortable(
     window.api.fetchJson(url, { method, body, responseType, noCache, group }),
@@ -100,5 +100,5 @@ async function viaBrowser(url, options) {
 // Options: method, body, responseType, signal, noCache (skip saved data) and group (gene tag).
 export function getJson(url, options = {}) {
   const normalized = { method: 'GET', responseType: 'json', ...options };
-  return isElectron() ? viaElectron(url, normalized) : viaBrowser(url, normalized);
+  return isDesktop() ? viaDesktop(url, normalized) : viaBrowser(url, normalized);
 }

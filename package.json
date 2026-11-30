@@ -1,13 +1,12 @@
 {
   "name": "variantscope",
   "productName": "VariantScope",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Explore where disease-linked protein variants cluster, using AlphaFold, ClinVar and gnomAD. Educational use only.",
   "author": "reeper316099",
   "license": "MIT",
   "private": true,
   "type": "module",
-  "main": "electron/main.js",
   "homepage": "https://github.com/reeper316099/VariantScope",
   "repository": {
     "type": "git",
@@ -18,17 +17,15 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:electron": "node scripts/dev-electron.mjs",
     "build:web": "vite build",
-    "build:electron": "vite build --mode electron",
     "build:e2e": "vite build --mode e2e",
     "build:desktop": "vite build --mode desktop",
-    "start:electron": "npm run build:electron && electron .",
-    "dist": "npm run build:electron && electron-builder",
     "test": "vitest run",
-    "test:e2e": "npm run build:electron && playwright test",
+    "test:e2e": "playwright test --project=web",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "build:app": "node scripts/build-desktop-go.mjs",
+    "package:app": "node scripts/package-desktop-go.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -36,8 +33,6 @@
     "@vitest/coverage-v8": "5.1.0",
     "3dmol": "2.5.5",
     "chart.js": "4.6.1",
-    "electron": "45.2.1",
-    "electron-builder": "26.18.0",
     "eslint": "10.14.0",
     "globals": "17.14.0",
     "prettier": "3.9.10",

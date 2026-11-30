@@ -1,10 +1,11 @@
-// Content-Security-Policy strings, shared by Vite (HTML <meta>) and Electron (response headers).
+// Content-Security-Policy strings for the Vite builds (HTML <meta>). The Go desktop app sends the
+// same desktop policy as a header too (desktop/main.go; desktop/csp_test.go checks they match).
 import { API_HOSTS } from './allowlist.js';
 
-// Returns the CSP for a target: "electron" (no renderer network), "web" (API hosts), or "dev".
+// Returns the CSP for a target: "desktop" (no page network), "web" (API hosts), or "dev".
 export function buildCsp(target) {
   const connect = {
-    electron: "'none'",
+    desktop: "'none'",
     web: ["'self'", ...API_HOSTS.map((h) => `https://${h}`)].join(' '),
     // The Vite dev server uses a websocket for hot reload.
     dev: "'self' ws://localhost:5173",

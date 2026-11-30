@@ -1,6 +1,6 @@
 // Tests for the desktop path of the HTTP adapter (window.api.fetchJson through the main process).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { HttpError, getJson, isElectron } from '../../src/core/http.js';
+import { HttpError, getJson, isDesktop } from '../../src/core/http.js';
 
 let fetchJson;
 beforeEach(() => {
@@ -11,11 +11,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('getJson (Electron path)', () => {
+describe('getJson (desktop path)', () => {
   it('detects the preload bridge', () => {
-    expect(isElectron()).toBe(true);
+    expect(isDesktop()).toBe(true);
     vi.stubGlobal('window', {});
-    expect(isElectron()).toBe(false);
+    expect(isDesktop()).toBe(false);
   });
 
   it('passes the request, including the gene tag, to the main process and returns freshness info', async () => {

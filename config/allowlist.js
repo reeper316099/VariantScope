@@ -1,4 +1,5 @@
-// Hostnames the app may talk to. Shared by the main process (enforcement) and Vite (web CSP).
+// Hostnames the app may talk to, used by Vite for the web CSP and by the tests. The Go desktop
+// app has the same lists in desktop/allowlist.go.
 
 // Public data APIs the main process is allowed to fetch from (https only, standard port).
 export const API_HOSTS = Object.freeze([

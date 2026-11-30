@@ -1,10 +1,10 @@
-// Vite config: one codebase, two builds (web for GitHub Pages, electron for the desktop app).
+// Vite config: one codebase, two builds (web for GitHub Pages, desktop for the Go desktop app).
 import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
-import { buildCsp } from './electron/csp.js';
+import { buildCsp } from './config/csp.js';
 
 // Injects the CSP <meta> tag into built HTML only (the dev server needs inline styles for HMR).
-function cspPlugin(isElectron) {
+function cspPlugin(isDesktop) {
   return {
     name: 'variantscope-csp',
     apply: 'build',
@@ -13,7 +13,7 @@ function cspPlugin(isElectron) {
         tag: 'meta',
         attrs: {
           'http-equiv': 'Content-Security-Policy',
-          content: buildCsp(isElectron ? 'electron' : 'web'),
+          content: buildCsp(isDesktop ? 'desktop' : 'web'),
         },
         injectTo: 'head-prepend',
       },
@@ -64,25 +64,22 @@ function wailsBridgePlugin() {
 }
 
 export default defineConfig(({ mode }) => {
-  // "electron" is the Electron build; "desktop" is the Go (Wails) build. Both are desktop pages
-  // with no direct network access, served from the app itself.
-  const isDesktopGo = mode === 'desktop';
-  const isElectron = mode === 'electron' || isDesktopGo;
+  // "desktop" is the Go desktop app's build: a page with no direct network access, served from
+  // the app itself.
+  const isDesktop = mode === 'desktop';
   return {
     root: 'src',
-    // Electron serves files from its own app:// protocol; Pages needs the repo-name subpath.
-    base: isElectron ? './' : (process.env.VITE_BASE ?? '/'),
+    // The desktop app serves files from itself; Pages needs the repo-name subpath.
+    base: isDesktop ? './' : (process.env.VITE_BASE ?? '/'),
     define: { __APP_VERSION__: JSON.stringify(version), __E2E__: JSON.stringify(mode === 'e2e') },
-    plugins: [noEvalPlugin(), cspPlugin(isElectron), ...(isDesktopGo ? [wailsBridgePlugin()] : [])],
+    plugins: [noEvalPlugin(), cspPlugin(isDesktop), ...(isDesktop ? [wailsBridgePlugin()] : [])],
     server: { port: 5173, strictPort: true },
     build: {
-      outDir: isDesktopGo
+      outDir: isDesktop
         ? '../desktop/frontend/dist'
-        : isElectron
-          ? '../dist/electron-renderer'
-          : mode === 'e2e'
-            ? '../dist/e2e'
-            : '../dist/web',
+        : mode === 'e2e'
+          ? '../dist/e2e'
+          : '../dist/web',
       emptyOutDir: true,
       target: 'es2022',
     },

@@ -8,7 +8,7 @@ VariantScope answers that for any human gene. Type a gene symbol (try `BRCA1`, `
 
 ![Searching TP53: gene overview, 3D structure coloured by AlphaFold confidence with the R175H hotspot selected, plot and variant table](docs/demo.gif)
 
-![TP53 in the desktop app: 3D structure with the R175H hotspot selected, summary cards, plot and table](docs/screenshots/electron-TP53.png)
+![TP53 in the desktop app: 3D structure with the R175H hotspot selected, summary cards, plot and table](docs/screenshots/desktop-TP53.png)
 
 <details>
 <summary>More screenshots (dark mode, BRCA1, mobile)</summary>
@@ -77,9 +77,9 @@ src/ui/search.js --> src/core/pipeline.js   loadGene(): one source failing never
    every request goes through ONE function: src/core/http.js  getJson()
                         |
         +---------------+--------------------------------+
-        | Desktop app (Electron)                         | Web version (browser)
-        | window.api.fetchJson  --IPC-->  main process   | plain fetch() + localStorage cache
-        |   electron/fetcher.js: host allowlist,         |   (saved per gene, memory fallback)
+        | Desktop app (Go + Wails)                       | Web version (browser)
+        | window.api.fetchJson  --bridge-->  Go          | plain fetch() + localStorage cache
+        |   desktop/fetcher.go: host allowlist,          |   (saved per gene, memory fallback)
         |   https only, 20 s timeout, 1 retry,           |
         |   25 MB cap, per-host rate limit,              |
         |   saved data on disk, tagged per gene          |
@@ -93,7 +93,9 @@ src/ui/search.js --> src/core/pipeline.js   loadGene(): one source failing never
    selection.js keeps all three views in sync
 ```
 
-The adapter is the key design choice. Nothing outside `http.js` knows whether it is running in Electron or a browser. In the desktop app the **main process** does the fetching, which avoids browser CORS limits, lets one place enforce NCBI's 3 requests per second, caches to disk so the app works offline, and means the web page itself never needs network access (its Content-Security-Policy forbids it).
+The adapter is the key design choice. Nothing outside `http.js` knows whether it is running in the desktop app or a browser. In the desktop app, **Go** does the fetching. That avoids browser CORS limits, lets one place enforce NCBI's limit of 3 requests per second, and saves data to disk so the app works offline. It also means the web page itself never needs network access (its Content-Security-Policy forbids it).
+
+The desktop app is a small Go program built with [Wails](https://wails.io). It shows the same page as the website, inside the web view the system already has: WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux. Before version 0.7.0 the desktop app used Electron. [docs/go-port/](docs/go-port/) explains why it was switched and how the two compare: the Go app is about a tenth of the size and uses about half the memory, but it does not start faster.
 
 ## Data sources
 
@@ -154,6 +156,8 @@ You will see **"Windows protected your PC"** with **Publisher: Unknown publisher
 
 This applies to both the installer (`VariantScope-Setup-…-win-x64.exe`) and the portable app (`VariantScope-Portable-…-win-x64.exe`).
 
+The app uses Microsoft's **WebView2** runtime. Windows 11 has it built in. On Windows 10, the installer runs Microsoft's small WebView2 setup if it is missing, which needs internet. The portable app cannot install it, so on a Windows 10 PC without WebView2 use the installer.
+
 ### macOS (Gatekeeper)
 
 The app has an ad-hoc signature (so it is internally consistent) but no Apple certificate and no notarization. The first time you open it, macOS says it cannot verify the app (the wording varies by macOS version, for example "Apple could not verify VariantScope is free of malware").
@@ -166,20 +170,13 @@ The app has an ad-hoc signature (so it is internally consistent) but no Apple ce
   xattr -dr com.apple.quarantine /Applications/VariantScope.app
   ```
 
-Use `…-mac-arm64.dmg` on Apple Silicon (M1 and newer) and `…-mac-x64.dmg` on Intel Macs.
+There is one `…-mac-universal.dmg` for every Mac, Apple Silicon and Intel alike.
 
 ### Linux
 
-- **AppImage:** make it executable and run it:
-
-  ```bash
-  chmod +x VariantScope-*-linux-x64.AppImage
-  ./VariantScope-*-linux-x64.AppImage
-  ```
-
-  On newer Ubuntu you may need FUSE: `sudo apt install libfuse2t64` (older releases: `libfuse2`).
-
-- **.deb:** `sudo apt install ./VariantScope-*-linux-x64.deb`. On Ubuntu 24.04 the .deb is the more reliable choice, because the AppImage's sandbox can be blocked by the system's user-namespace restrictions. Please do not "fix" that with `--no-sandbox`: it turns off a security feature.
+- **.deb (Ubuntu, Debian):** `sudo apt install ./VariantScope-*-linux-amd64.deb`. apt also installs the two libraries the app needs (GTK 3 and WebKitGTK 4.1). Then start **VariantScope** from your app menu, or run `variantscope`.
+- **.tar.gz (other distributions):** unpack it and run `./VariantScope`. You need GTK 3 and WebKitGTK 4.1 installed from your distribution's packages (`libwebkit2gtk-4.1`).
+- There is no AppImage any more. It would have to bundle WebKitGTK itself, which would make it more than ten times bigger.
 
 ### Verify a download (optional)
 
@@ -211,11 +208,14 @@ npm run dev
 
 Open http://localhost:5173.
 
-**As a desktop app (development):**
+**As a desktop app:** you also need [Go](https://go.dev/) (the version in `desktop/go.mod`) and the Wails tool:
 
 ```bash
-npm run dev:electron
+go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+npm run build:app
 ```
+
+The app is in `desktop/build/bin/`. On Linux, first install `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`. Wails is used as a patched copy in `desktop/third_party/` (the changes are listed in `PATCHES.md`).
 
 **Build the web version:**
 
@@ -228,49 +228,50 @@ The output is in `dist/web`. For a GitHub Pages project site use `VITE_BASE=/Var
 **Tests**
 
 ```bash
-npm test             # 337 unit tests (parsing, join, stats, table logic, CSV, cache, contrast...)
+npm test             # 326 unit tests (parsing, join, stats, table logic, CSV, cache, contrast...)
 npm run lint
-npm run test:e2e     # end-to-end tests in a real browser and in Electron
+npm run test:e2e     # browser end-to-end tests (headless Chrome)
+(cd desktop && go test .)                    # Go tests for the desktop app
+node scripts/selftest-desktop-go.mjs nav     # the built desktop app: navigation must be blocked
+node scripts/selftest-desktop-go.mjs gene    # the built desktop app: TP53 must load
 ```
 
-The end-to-end tests call the **live public APIs**, so they need internet and take several minutes. Locally they use your installed Google Chrome (headless) and run the desktop app invisibly. On CI, set `CI=1` and run `npx playwright install chromium` first.
+The end-to-end tests and the `gene` self-test call the **live public APIs**, so they need internet and take several minutes. The desktop self-tests run the app with its window hidden, so they never take over your screen. The desktop end-to-end tests (`tests/e2e/desktop.spec.js`) only run on Windows, because Playwright can only drive WebView2. GitHub Actions runs them on every push.
 
 **Build installers for your own system**
 
 ```bash
-npm run dist
+npm run build:app      # on Windows: npm run build:app -- --installer
+npm run package:app
 ```
 
-Installers appear in `release/`. Requirements: the macOS installers must be built on a Mac, and the Windows ones on Windows (or use the release workflow). If your project folder is inside **iCloud Drive** (for example `~/Desktop` with sync on), macOS code signing can fail with "resource fork, Finder information, or similar detritus not allowed", because iCloud keeps adding file metadata. Build outside the synced folder:
-
-```bash
-npx electron-builder --publish never -c.directories.output=/tmp/variantscope-release
-```
+Installers appear in `release-go/`: a `.dmg` on macOS, the installer and portable `.exe` on Windows (plus the Store `.msix` in `release-go-store/`), and a `.deb` and `.tar.gz` on Linux. Each system's installers must be built on that system, or with the release workflow. If your project folder is inside **iCloud Drive**, macOS keeps adding file metadata that breaks code signing. The build script handles this by signing a copy outside the synced folder and printing where it put it.
 
 ## What has been tested
 
-"Tested locally" means it was run on the developer's Mac (Apple Silicon). Anything else is verified only when GitHub Actions runs it, and is marked clearly until a real run passes. Last updated 2 Nov 2026.
+"Tested locally" means it was run on the developer's Mac (Apple Silicon). "Verified by CI" means GitHub Actions ran it on its machines and it passed. Last updated 29 Nov 2026 (version 0.7.0).
 
-| Target                                                                                                                                                          | Status                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Unit tests (337) and lint                                                                                                                                       | Tested locally: pass. About 97% statement coverage of `src/core/`                                             |
-| Web version in headless Chrome, live APIs (73 end-to-end tests: five genes, 3D picking, filters, exports, blocked sources, slow network, mobile, dark mode)     | Tested locally: pass                                                                                          |
-| Desktop app in development on macOS (34 end-to-end tests: security checks, IPC search, menus, saved genes, the home page and folders, disk cache, offline mode) | Tested locally: pass                                                                                          |
-| **macOS Apple Silicon (arm64) packaged app**                                                                                                                    | Tested locally: built, ad-hoc signature verified, DMG mounted, packaged app launched and loaded a gene        |
-| Real fullscreen and native Save dialogs in the desktop app                                                                                                      | **Not automated** (they would take over the screen); check by hand                                            |
-| macOS Intel (x64) `.dmg`                                                                                                                                        | **UNTESTED LOCALLY, verified only by CI**                                                                     |
-| Windows installer and portable `.exe`                                                                                                                           | **UNTESTED LOCALLY, verified only by CI**                                                                     |
-| Linux `.AppImage` and `.deb`                                                                                                                                    | **UNTESTED LOCALLY, verified only by CI**                                                                     |
-| GitHub Pages deployment                                                                                                                                         | Subpath build tested locally in a browser; the deployment itself is **UNTESTED LOCALLY, verified only by CI** |
-| Release workflow (tag to published release, `SHA256SUMS.txt`)                                                                                                   | **UNTESTED LOCALLY, verified only by CI**                                                                     |
+| Target                                                                                                                                                                                                    | Status                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit tests (326) and lint                                                                                                                                                                                 | Tested locally: pass. Also run by CI                                                                                                          |
+| Go tests for the desktop app (allowlist, fetching, saved data, preferences, menus, files, test hooks)                                                                                                     | Tested locally: pass. Verified by CI on Windows, macOS and Linux                                                                              |
+| Web version in headless Chrome, live APIs (73 end-to-end tests: five genes, 3D picking, filters, exports, blocked sources, slow network, mobile, dark mode)                                               | Tested locally: pass. Also run by CI                                                                                                          |
+| Desktop app on Windows (33 end-to-end tests through WebView2: security, CSP, navigation, search, menus, exports, links, saved genes, restarts, single instance, offline mode, folders with drag and drop) | Verified by CI                                                                                                                                |
+| Desktop self-tests (navigation blocked, TP53 loads, list saved)                                                                                                                                           | Tested locally on macOS. Verified by CI on Windows, macOS and Linux                                                                           |
+| macOS universal `.dmg`                                                                                                                                                                                    | Tested locally: built, signature verified, mounted, app inside passed the navigation self-test (on Apple Silicon; the Intel half was not run) |
+| Windows installer                                                                                                                                                                                         | Verified by CI: installed silently, installed app passed the self-test                                                                        |
+| Linux `.deb`                                                                                                                                                                                              | Verified by CI: installed with apt, installed app passed the self-test                                                                        |
+| Microsoft Store `.msix`                                                                                                                                                                                   | Verified by CI: built, and MakeAppx accepted the manifest. Not installed or submitted by these tests                                          |
+| The native Save dialog, clicking the menus by hand, how the visible window looks on Windows and Linux                                                                                                     | **Not automated**: check by hand                                                                                                              |
+| GitHub Pages deployment and the release workflow                                                                                                                                                          | Verified by CI                                                                                                                                |
 
 ## Security notes
 
-- **Desktop app:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`. The page cannot use Node.js. A strict Content-Security-Policy blocks inline scripts, `eval`, and any direct network access from the page. The shipped bundle contains no `eval` (a build step removes the one that 3Dmol contains and fails the build if that code ever changes).
-- **Only six things cross the bridge:** `fetchJson`, `saveFile`, `openExternal`, `getAppInfo`, and for the home page `listCache` and `deleteCache`. Each validates its arguments, and the main process re-checks every call and that it came from the app's own page. `deleteCache` accepts only `"all"` or a short list of safe gene tags (capital letters, digits and hyphens), and can only touch files inside the app's own `api-cache` folder.
-- **Network:** the main process fetches only from four allowlisted hosts (UniProt, AlphaFold DB, NCBI, gnomAD), https only, no redirects, with a timeout, a size cap and per-host rate limits. Electron's own HTTP cache is switched off so the saved data is the only cache.
-- **Navigation and windows:** navigating away from the app and opening new windows are blocked. Links open in the system browser only if they are https and on a short allowlist. Permission requests are denied, except fullscreen for the app's own page.
-- **Data handling:** text from the APIs is only ever written as plain text (never as HTML), CSV export neutralises spreadsheet formulas, and no secrets or API keys exist.
+- **Desktop app (Go + Wails):** the page runs in the system's web view with no Node.js and no direct access to the computer. A strict Content-Security-Policy (sent both in the page and as a header) blocks inline scripts, `eval`, and any direct network access from the page. The shipped bundle contains no `eval` (a build step removes the one that 3Dmol contains, and fails the build if that code ever changes).
+- **The bridge is small:** `window.api` has `fetchJson`, `saveFile`, `openExternal`, `getAppInfo`, `listCache`, `deleteCache` and the `preferences` store (the saved-genes list, folders, theme and recent searches). Each one checks its arguments, and Go checks them again. Wails only accepts calls from the app's own page. `deleteCache` accepts only `"all"` or a short list of safe gene tags, and only touches files inside the app's own `api-cache` folder. The test hooks (`SelfTestReport`, `E2EMenu`, `E2EClickMenu`) do nothing unless a test sets `VARIANTSCOPE_SELFTEST` or `VARIANTSCOPE_E2E`.
+- **Network:** Go fetches only from four allowlisted hosts (UniProt, AlphaFold DB, NCBI, gnomAD), https only, with no redirects, a timeout, a size cap and per-host rate limits.
+- **Navigation, windows and permissions:** Wails can't do these out of the box, so the app uses a patched copy of it (`desktop/third_party/PATCHES.md`). The patches stop the window navigating to another site, refuse new windows, and deny every permission request (on Windows, Wails itself allowed them all). They also stop the page from opening arbitrary links: links open in the system browser only if they are https and on a short allowlist.
+- **Data handling:** text from the APIs is only ever written as plain text (never as HTML), CSV export neutralises spreadsheet formulas, and there are no secrets or API keys.
 
 ## Data attribution
 
@@ -281,7 +282,7 @@ VariantScope displays data from four public resources. Please cite them if you u
 - **ClinVar** (NCBI, National Library of Medicine). A freely available public archive of variant interpretations submitted by many laboratories; the 2018 ClinVar paper states that the work is in the public domain in the US. Submitters' classifications can differ, so always read the review status. NCBI's own data-usage policy page could not be retrieved while this was written (it sits behind a browser check), so please read it at <https://www.ncbi.nlm.nih.gov/home/about/policies/>. Cite: Landrum, M.J. et al. ClinVar: improving access to variant interpretations and supporting evidence. _Nucleic Acids Research_ 46(D1):D1062-D1067 (2018). [doi:10.1093/nar/gkx1153](https://doi.org/10.1093/nar/gkx1153).
 - **gnomAD** (Genome Aggregation Database, Broad Institute). The AWS Open Data Registry, which hosts the data, describes it as released "for the benefit of the wider scientific community without restriction on use" (v4.1, GRCh38) and lists the license as MIT. gnomAD's own terms page could not be retrieved while this was written, so please confirm at <https://gnomad.broadinstitute.org/about>. Please cite the gnomAD papers: Karczewski, K.J. et al. The mutational constraint spectrum quantified from variation in 141,456 humans. _Nature_ 581:434-443 (2020). [doi:10.1038/s41586-020-2308-7](https://doi.org/10.1038/s41586-020-2308-7); and, for the v4 constraint metrics, Chen, S. et al. A genomic mutational constraint map using variation in 76,156 human genomes. _Nature_ 625:92-100 (2024). [doi:10.1038/s41586-023-06045-0](https://doi.org/10.1038/s41586-023-06045-0). Check gnomAD's current citation guidance for the exact papers it asks for.
 
-Bundled open-source libraries: [3Dmol.js](https://3dmol.csb.pitt.edu/) (BSD-3-Clause), [Chart.js](https://www.chartjs.org/) (MIT), [Electron](https://www.electronjs.org/) (MIT) and [Vite](https://vite.dev/) (MIT), among others in `package.json`. Please check each project's own license for details.
+Bundled open-source libraries: [3Dmol.js](https://3dmol.csb.pitt.edu/) (BSD-3-Clause), [Chart.js](https://www.chartjs.org/) (MIT), [Wails](https://wails.io/) (MIT), [go-webview2](https://github.com/wailsapp/go-webview2) (MIT) and [Vite](https://vite.dev/) (MIT), among others in `package.json`. Please check each project's own license for details.
 
 ## Stretch goals
 
@@ -289,7 +290,7 @@ Ranked by impact for effort, best first.
 
 1. **Shareable gene URLs** (impact: medium, effort: small). Put the gene and the selected variant in the address (`#/TP53/R175H`) so a view can be bookmarked and shared, and so the browser's back button works.
 2. **"Load all variants" for big genes** (impact: high, effort: small to medium). Stream the rest of ClinVar after the first 1,500 so VUS and conflicting records are no longer under-represented, with progress and a cancel button.
-3. **Code signing, notarization and auto-update** (impact: high, effort: medium, plus yearly fees). Remove the first-launch warnings and add `electron-updater` so installed apps update themselves.
+3. **Code signing, notarization and auto-update** (impact: high, effort: medium, plus yearly fees). Remove the first-launch warnings and add an update check so installed apps can update themselves.
 4. **PAE overlay** (impact: medium, effort: medium). AlphaFold also publishes predicted aligned error (how confident it is about the relative position of two parts), which would show whether a clustered region is a rigid unit. The API already returns the PAE URLs.
 5. **gnomAD ancestry breakdown** (impact: medium, effort: medium). Show allele frequency per genetic ancestry group for the selected variant, to separate "rare everywhere" from "common in one group".
 

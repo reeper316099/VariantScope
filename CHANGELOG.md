@@ -2,6 +2,27 @@
 
 All notable changes to VariantScope are listed here, newest first.
 
+## [0.7.0] - 2026-11-29
+
+### What's new
+
+- **The desktop app is now a Go program, about a tenth of the size.** It shows the same screen as before, but inside the web view your system already has (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux), instead of shipping its own copy of Chromium with Electron. Downloads: Windows installer about 7 MB (was 122 MB), macOS about 10 MB (was 122 MB), Linux `.deb` about 4 MB (was 102 MB). It uses about half the memory. It does not start faster: about 70 ms slower on a Mac, which you won't notice.
+- **One macOS download** that runs natively on both Apple Silicon and Intel Macs.
+- **Your saved genes, folders, theme and recent searches come with you** if you opened and closed version 0.6.0 at least once. Your downloaded gene data is in the same folder and opens as before.
+
+### Changed
+
+- **Linux:** a `.deb` (apt installs the GTK and WebKitGTK libraries it needs) and a `.tar.gz`. There is no AppImage any more, because it would have to bundle WebKitGTK and be more than ten times bigger.
+- **Windows:** the app needs Microsoft's WebView2 runtime. Windows 11 has it built in. On Windows 10, the installer installs it if it's missing.
+- **Menus:** the View menu has no zoom items (the desktop framework has no zoom setting). The app remembers the window's size, but not its position on screen.
+- **Microsoft Store:** the Store package is now an `.msix` built from the Go app (`docs/MICROSOFT_STORE.md`).
+
+### Notes
+
+- The security rules stay the same, with some help from patched copies of Wails and go-webview2 (`desktop/third_party/PATCHES.md`). The window can't go to other websites or open new windows. All permission requests are denied. The page has no network access of its own.
+- The 34 desktop end-to-end tests now run against the real app on Windows (33; the test that moved and resized the window can't run there). Self-tests run on all three systems on every push. Playwright can't drive the macOS and Linux web views, so those two systems get the self-tests rather than the full suite.
+- Electron, electron-builder and 261 npm packages were removed. How the port was done and measured is in `docs/go-port/`.
+
 ## [0.6.0] - 2026-11-29
 
 ### What's new

@@ -5,6 +5,6 @@ export default defineConfig({
   test: {
     include: ['tests/unit/**/*.test.js'],
     environment: 'node',
-    coverage: { provider: 'v8', include: ['src/core/**', 'electron/allowlist.js'] },
+    coverage: { provider: 'v8', include: ['src/core/**', 'config/allowlist.js'] },
   },
 });

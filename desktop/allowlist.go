@@ -1,7 +1,7 @@
 package main
 
 // Which addresses the app may fetch from, and which links it may open in the system browser.
-// Same lists and rules as electron/allowlist.js.
+// Same lists and rules as config/allowlist.js (which the website's security policy uses).
 
 import (
 	"net/url"

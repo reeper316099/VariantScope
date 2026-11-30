@@ -1,5 +1,5 @@
-// Playwright config. Web tests run headless (no visible window); Electron tests run in
-// background mode. Live public APIs are slow, so timeouts are generous but still bounded.
+// Playwright config. Web tests run headless (no visible window); the desktop tests (Windows only)
+// drive the real Go app through WebView2. Live public APIs are slow, so timeouts are generous but bounded.
 import { defineConfig } from '@playwright/test';
 
 // Software WebGL so the 3D viewer works in headless Chrome without a GPU.
@@ -36,7 +36,6 @@ export default defineConfig({
         launchOptions: { args: WEBGL_ARGS },
       },
     },
-    { name: 'electron', testMatch: /electron\.spec\.js/ },
     // The Go desktop app on Windows, driven through WebView2's debugging port.
     { name: 'desktop', testMatch: /desktop\.spec\.js/ },
   ],

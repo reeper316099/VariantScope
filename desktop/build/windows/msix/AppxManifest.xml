@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Microsoft Store package of the Go desktop app (scripts/package-desktop-go.mjs fills in
      __VERSION__). Identity and publisher come from Partner Center (Product identity), the same as
-     the Electron app's package in electron-builder.yml. -->
+     the Electron app's Store package (VariantScope up to 0.6.0). -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"

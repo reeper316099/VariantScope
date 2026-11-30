@@ -1,6 +1,6 @@
 // Packages the built Go desktop app (desktop/build/bin) into an installer for this system and
 // writes it to release-go/. Run node scripts/build-desktop-go.mjs first.
-//   macOS: VariantScope-<version>-mac-<arch>.dmg (Apple's own hdiutil; drag the app to Applications)
+//   macOS: VariantScope-<version>-mac-<universal|arm64|x64>.dmg (Apple's hdiutil; drag to Applications)
 //   Windows: VariantScope-Setup-<version>-win-x64.exe (the NSIS installer; build with --installer)
 //            and VariantScope-Portable-<version>-win-x64.exe (the app itself; needs WebView2),
 //            plus the Microsoft Store package release-go-store/VariantScope-Store-<version>-x64.msix
@@ -59,7 +59,14 @@ function packageMac() {
     run('codesign', ['--force', '--deep', '--sign', '-', staged]);
     run('codesign', ['--verify', '--deep', '--strict', staged]);
     symlinkSync('/Applications', path.join(stage, 'Applications'));
-    const dmg = path.join(OUT, `VariantScope-${version}-mac-${arch}.dmg`);
+    // A universal app (Apple Silicon and Intel in one) is named "universal".
+    const archs = execFileSync(
+      'lipo',
+      ['-archs', path.join(staged, 'Contents', 'MacOS', 'VariantScope')],
+      { encoding: 'utf8' },
+    ).trim();
+    const macArch = archs.includes('x86_64') && archs.includes('arm64') ? 'universal' : arch;
+    const dmg = path.join(OUT, `VariantScope-${version}-mac-${macArch}.dmg`);
     run('hdiutil', [
       'create',
       '-volname',
