@@ -2,6 +2,17 @@
 
 All notable changes to VariantScope are listed here, newest first.
 
+## [0.6.0] - 2026-11-29
+
+### What's new
+
+- **Getting ready for the smaller desktop app.** When you close the desktop app, it now copies your saved-genes list, folders, recent searches and theme into a file called `preferences.json` in its data folder. The upcoming Go version of the desktop app (about 10 MB instead of about 120 MB) reads that file, so **open and close this version once before you switch**, and your list and folders come with you. Closing waits at most 2 seconds for this.
+
+### Notes
+
+- Nothing else changes in the app. The Go version is in `desktop/` and is not released yet; how it was built and measured is in `docs/go-port/`.
+- 0.5.0 (the Microsoft Store package and the privacy policy page) was never released on its own, so this release also contains it.
+
 ## [0.5.0] - 2026-11-05
 
 ### What's new

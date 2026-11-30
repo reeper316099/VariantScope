@@ -228,7 +228,7 @@ The output is in `dist/web`. For a GitHub Pages project site use `VITE_BASE=/Var
 **Tests**
 
 ```bash
-npm test             # 333 unit tests (parsing, join, stats, table logic, CSV, cache, contrast...)
+npm test             # 337 unit tests (parsing, join, stats, table logic, CSV, cache, contrast...)
 npm run lint
 npm run test:e2e     # end-to-end tests in a real browser and in Electron
 ```
@@ -253,7 +253,7 @@ npx electron-builder --publish never -c.directories.output=/tmp/variantscope-rel
 
 | Target                                                                                                                                                          | Status                                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Unit tests (333) and lint                                                                                                                                       | Tested locally: pass. About 97% statement coverage of `src/core/`                                             |
+| Unit tests (337) and lint                                                                                                                                       | Tested locally: pass. About 97% statement coverage of `src/core/`                                             |
 | Web version in headless Chrome, live APIs (73 end-to-end tests: five genes, 3D picking, filters, exports, blocked sources, slow network, mobile, dark mode)     | Tested locally: pass                                                                                          |
 | Desktop app in development on macOS (34 end-to-end tests: security checks, IPC search, menus, saved genes, the home page and folders, disk cache, offline mode) | Tested locally: pass                                                                                          |
 | **macOS Apple Silicon (arm64) packaged app**                                                                                                                    | Tested locally: built, ad-hoc signature verified, DMG mounted, packaged app launched and loaded a gene        |
