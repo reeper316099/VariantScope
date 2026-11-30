@@ -23,12 +23,15 @@ type App struct {
 	ctx       context.Context
 	version   string
 	cache     *DiskCache
+	fetcher   *Fetcher
 	benchOnce sync.Once
 }
 
 // Creates the app state for a data folder.
 func NewApp(dataDir, version string) *App {
-	return &App{version: version, cache: NewDiskCache(filepath.Join(dataDir, "api-cache"))}
+	cache := NewDiskCache(filepath.Join(dataDir, "api-cache"))
+	userAgent := "VariantScope/" + version + " (+https://github.com/reeper316099/VariantScope)"
+	return &App{version: version, cache: cache, fetcher: NewFetcher(cache, userAgent, nil)}
 }
 
 // Called by Wails once the window exists; keeps the context needed for dialogs and events.
@@ -53,6 +56,12 @@ func (a *App) reportBenchReady() {
 		return
 	}
 	a.benchOnce.Do(func() { fmt.Println("[bench] ready") })
+}
+
+// FetchJSON fetches an allowlisted API address for the page (or serves the saved copy); the
+// answer has the same shape as the Electron app's.
+func (a *App) FetchJSON(url string, opts FetchOptions) FetchResult {
+	return a.fetcher.Fetch(url, opts)
 }
 
 // ListCache returns how much is saved per gene: [{group, bytes, entries}] (for the home page).

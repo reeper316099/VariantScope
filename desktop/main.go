@@ -40,9 +40,9 @@ func main() {
 		Height:    800,
 		MinWidth:  1000,
 		MinHeight: 700,
-		// Background mode (tests only) is handled by the Wails patch: on macOS the window is
-		// transparent and click-through, and the app never takes focus.
-		StartHidden: false,
+		// Background mode (tests only): the window stays hidden and, with the Wails patch, the
+		// app never takes focus or shows a Dock icon.
+		StartHidden: os.Getenv("VARIANTSCOPE_BACKGROUND") == "1",
 		AssetServer: &assetserver.Options{Assets: assets, Middleware: securityHeaders},
 		OnStartup:   app.startup,
 		OnDomReady:  app.runSelfTest,

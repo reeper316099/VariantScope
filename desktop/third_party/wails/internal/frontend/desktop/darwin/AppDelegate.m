@@ -53,11 +53,13 @@ static BOOL vsBackgroundMode(void) {
         [self.mainWindow setLevel:NSFloatingWindowLevel];
     }
     if ( vsBackgroundMode() ) {
-        // VariantScope patch: like Electron's background mode, the window is fully transparent,
-        // click-through and shown without taking focus, so the page still draws (WebGL works).
-        [self.mainWindow setAlphaValue:0.0];
-        [self.mainWindow setIgnoresMouseEvents:YES];
-        [self.mainWindow orderFrontRegardless];
+        // VariantScope patch: macOS "App Nap" slows down apps it thinks nobody is looking at
+        // (timers and main-thread work are delayed), which stalls test runs in the invisible
+        // window. Tell macOS this is active work so it does not nap.
+        static id vsActivity = nil;
+        vsActivity = [[[NSProcessInfo processInfo] beginActivityWithOptions:NSActivityUserInitiatedAllowingIdleSystemSleep reason:@"VariantScope background test run"] retain];
+        // VariantScope patch: the window stays hidden (never ordered front), so a test run
+        // cannot cover your screen or take focus.
     } else if ( !self.startHidden ) {
         [self.mainWindow makeKeyAndOrderFront:self];
     }

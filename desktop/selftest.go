@@ -1,12 +1,17 @@
 package main
 
-// Self-test mode (VARIANTSCOPE_SELFTEST=1, automated tests only). After the page loads, Go makes
-// the page try to leave the app (window.open, a link click, a location change) and checks it is
-// still on the app's own page afterwards. Results are printed as "[selftest] name: value" and the
-// app exits with code 0 (all passed) or 1. Outside self-test mode SelfTestReport does nothing.
+// Self-test mode (automated tests only), chosen with VARIANTSCOPE_SELFTEST:
+//   - "nav" (or "1"): the page tries to leave the app (window.open, a link click, a location
+//     change); it must still be on the app's own page afterwards.
+//   - "gene": the page searches VARIANTSCOPE_SELFTEST_GENE (default TP53) with real data and
+//     reports how long it took; every panel must end "ready".
+// Results are printed as "[selftest] name: value" and the app exits with code 0 (passed) or 1.
+// Outside self-test mode SelfTestReport does nothing.
 
 import (
 	"context"
+	_ "embed"
+	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -15,6 +20,11 @@ import (
 
 	wruntime "github.com/wailsapp/wails/v2/pkg/runtime"
 )
+
+// The gene timing script, shared with the Electron benchmark (scripts/bench-gene.mjs).
+//
+//go:embed selftest/gene.js
+var geneScript string
 
 // Collects the page's reports until it says "done".
 type selfTest struct {
@@ -26,8 +36,19 @@ type selfTest struct {
 
 var selfTestState = &selfTest{results: map[string]string{}, done: make(chan struct{})}
 
+// Returns which self-test runs ("nav", "gene"), or "" outside self-test mode.
+func selfTestMode() string {
+	switch os.Getenv("VARIANTSCOPE_SELFTEST") {
+	case "1", "nav":
+		return "nav"
+	case "gene":
+		return "gene"
+	}
+	return ""
+}
+
 // Reports whether this run is a self-test.
-func selfTestEnabled() bool { return os.Getenv("VARIANTSCOPE_SELFTEST") == "1" }
+func selfTestEnabled() bool { return selfTestMode() != "" }
 
 // The script the page runs. It only reports what happened; Go decides pass or fail.
 const navigationScript = `(async () => {
@@ -52,17 +73,33 @@ func (a *App) runSelfTest(ctx context.Context) {
 	if !selfTestEnabled() {
 		return
 	}
+	mode := selfTestMode()
+	script, limit := navigationScript, 20*time.Second
+	if mode == "gene" {
+		gene := os.Getenv("VARIANTSCOPE_SELFTEST_GENE")
+		if gene == "" {
+			gene = "TP53"
+		}
+		name, _ := json.Marshal(gene)
+		script = "window.go.main.App.SelfTestReport('alive', location.href + ' readyState=' + document.readyState + ' env=' + (document.getElementById('env-label')?.textContent ?? '?') + ' welcomeHidden=' + document.getElementById('welcome')?.hidden);\n" +
+			// Progress every 5 s (panel states and the banner), so a stuck run shows where it stopped.
+			"setInterval(() => window.go.main.App.SelfTestReport('progress', [...document.querySelectorAll('[data-panel]')].map((p) => p.dataset.state).join(',') + ' | ' + (document.getElementById('banners')?.textContent ?? '').slice(0, 160)), 5000);\n" +
+			"window.addEventListener('unhandledrejection', (e) => window.go.main.App.SelfTestReport('js-error', String(e.reason)));\n" +
+			"window.__vsGene = " + string(name) + ";\n" +
+			"window.__vsReport = (n, v) => window.go.main.App.SelfTestReport(n, v);\n" + geneScript
+		limit = 240 * time.Second
+	}
 	go func() {
-		wruntime.WindowExecJS(ctx, navigationScript)
+		wruntime.WindowExecJS(ctx, script)
 		ok := true
 		select {
 		case <-selfTestState.done:
-		case <-time.After(20 * time.Second):
+		case <-time.After(limit):
 			// A page that navigated away can no longer report, so silence means it left the app.
-			fmt.Println("[selftest] FAIL: no report within 20 s (did the page navigate away?)")
+			fmt.Printf("[selftest] FAIL: no final report within %v (did the page navigate away or stall?)\n", limit)
 			ok = false
 		}
-		ok = selfTestState.check() && ok
+		ok = selfTestState.check(mode) && ok
 		if ok {
 			fmt.Println("[selftest] PASS")
 			os.Exit(0)
@@ -72,10 +109,24 @@ func (a *App) runSelfTest(ctx context.Context) {
 	}()
 }
 
-// Checks the collected reports: no new window, and still on the starting page after each try.
-func (s *selfTest) check() bool {
+// Checks the collected reports for the test that ran.
+func (s *selfTest) check(mode string) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if mode == "gene" {
+		// Every panel must have finished as "ready" (data shown), with no timeout.
+		var states map[string]string
+		if s.results["error"] != "" || json.Unmarshal([]byte(s.results["states"]), &states) != nil || len(states) == 0 {
+			return false
+		}
+		for _, state := range states {
+			if state != "ready" {
+				return false
+			}
+		}
+		return true
+	}
+	// Navigation: no new window, and still on the starting page after each try.
 	start := s.results["start"]
 	ok := start != "" && !strings.HasPrefix(start, "https://example.org")
 	ok = ok && s.results["window-open"] == "blocked"

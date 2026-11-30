@@ -16,8 +16,8 @@ VariantScope's security rules say the window may never show another website, and
 
 | File | Change |
 |---|---|
-| `internal/frontend/desktop/darwin/AppDelegate.m` | With `VARIANTSCOPE_BACKGROUND=1` (tests only): no Dock icon (accessory app), no `activateIgnoringOtherApps`, and the window is shown fully transparent and click-through without taking focus (like Electron's background mode), so the page still draws. |
-| `internal/frontend/desktop/darwin/WailsContext.m` | Remembers the app's own address. Cancels any navigation to a different scheme, host or port. Refuses new windows (`createWebViewWithConfiguration` returns nil). Denies camera and microphone requests. |
+| `internal/frontend/desktop/darwin/AppDelegate.m` | With `VARIANTSCOPE_BACKGROUND=1` (tests only): no Dock icon (accessory app), no `activateIgnoringOtherApps`, and the window is never shown. It also opts out of App Nap, which otherwise stalls the invisible test window. |
+| `internal/frontend/desktop/darwin/WailsContext.m` | Remembers the app's own address. Cancels any navigation to a different scheme, host or port. Refuses new windows (`createWebViewWithConfiguration` returns nil). Denies camera and microphone requests. In background mode (tests) only, turns off WebKit's slowing-down of hidden pages, using two unofficial WebKit preferences (`hiddenPageDOMTimerThrottlingEnabled`, `pageVisibilityBasedProcessSuppressionEnabled`), so tests in the never-shown window don't stall. Each is set only if this WebKit has it. |
 | `internal/frontend/dispatcher/browser.go` | Ignores `BrowserOpenURL` messages from the page. The app's own `OpenExternal` (with its allowlist) is the only way to open a link. |
 
 Windows and Linux navigation blocking is added in a later phase of the Go port (see `docs/go-port/`).

@@ -309,6 +309,21 @@ extern void didReceiveNotificationResponse(const char *jsonPayload, const char* 
         [config.preferences setValue:@YES forKey:@"developerExtrasEnabled"];
     }
 
+    // VariantScope patch: test runs (VARIANTSCOPE_BACKGROUND=1) use a window that is never shown.
+    // WebKit normally slows timers and suspends work in pages it thinks are hidden, which stalls
+    // the tests. These unofficial WebKit preferences turn that off; each is only set if this
+    // WebKit has it, so a future macOS without them simply behaves as before.
+    const char *vsBackground = getenv("VARIANTSCOPE_BACKGROUND");
+    if ( vsBackground != NULL && strcmp(vsBackground, "1") == 0 ) {
+        WKPreferences *prefs = config.preferences;
+        if ( [prefs respondsToSelector:NSSelectorFromString(@"_setHiddenPageDOMTimerThrottlingEnabled:")] ) {
+            [prefs setValue:@NO forKey:@"hiddenPageDOMTimerThrottlingEnabled"];
+        }
+        if ( [prefs respondsToSelector:NSSelectorFromString(@"_setPageVisibilityBasedProcessSuppressionEnabled:")] ) {
+            [prefs setValue:@NO forKey:@"pageVisibilityBasedProcessSuppressionEnabled"];
+        }
+    }
+
     if (!self.defaultContextMenuEnabled) {
         // Disable default context menus
         WKUserScript *initScript = [WKUserScript new];
