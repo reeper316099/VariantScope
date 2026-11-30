@@ -107,8 +107,8 @@ jobs:
           if-no-files-found: ignore
 
   # The Go (Wails) desktop app: Go tests and a full build on all three systems, then the real-app
-  # self-tests (navigation must be blocked; TP53 must load). The self-tests have never run on
-  # Linux or Windows before, so they are allowed to fail for now (see docs/go-port/).
+  # self-tests. Navigation must be blocked (required). The TP53 test uses four live public APIs,
+  # so a server hiccup must not fail CI; it is allowed to fail (see docs/go-port/).
   desktop-go:
     strategy:
       fail-fast: false
@@ -146,7 +146,6 @@ jobs:
         run: |
           du -sh desktop/build/bin/* | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Self-test, navigation (real app)
-        continue-on-error: true
         run: node scripts/selftest-desktop-go.mjs nav
       - name: Self-test, TP53 with live data (real app)
         continue-on-error: true
