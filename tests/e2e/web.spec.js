@@ -252,7 +252,7 @@ test.describe.serial('TP53 controls', () => {
   });
 
   test('classification and rarity chips, and the text filter, narrow the table', async () => {
-    await page.locator('#table .chip', { hasText: /^● Pathogenic$/ }).click();
+    await page.locator('#table .chip', { hasText: /^▲ Pathogenic$/ }).click();
     const classes = await page.$$eval('#table tbody tr td:nth-child(2)', (els) =>
       els.map((e) => e.textContent),
     );
@@ -298,7 +298,7 @@ test.describe.serial('TP53 controls', () => {
   });
 
   test('Export CSV downloads the filtered rows with a header and no invented values', async () => {
-    await page.locator('#table .chip', { hasText: /^● Pathogenic$/ }).click();
+    await page.locator('#table .chip', { hasText: /^▲ Pathogenic$/ }).click();
     const expectedRows = await page.evaluate(() =>
       Number(
         document

@@ -32,12 +32,16 @@ Screen 1, the gene page summary: the gene header is a glass card with three fixe
 
 ## Problems found (not fixed)
 
-- **Shape language is inconsistent.** The Evidence badge says Pathogenic = solid triangle, Likely pathogenic = outlined triangle, VUS = diamond, Benign = solid circle, Likely benign = outlined circle. The plot and the table's filter chips still use the old marks (Pathogenic circle, Likely pathogenic triangle, Conflicting diamond, VUS square). The e2e tests click chips by their old symbol text, so changing them means changing tests. This is the first thing to settle in the next part.
-- Also still old: the plot dot colours and 3D sphere colours are brand-neutral Evidence tokens, but the legends beside them describe shapes using the old marks.
-- Filter chips still use the old symbols for the reason above.
 - The selected-row bar is teal, but the plot and 3D selection ring is still hard-coded yellow.
 - The three source chips repeat what the top bar already says on the gene page; I kept them because they sit next to the data timestamp. Say if you want them gone.
 - The AF column still shows "not available" next to an "absent" badge (copy change is on the Approval List).
+
+## Follow-up: shapes unified (you said "Yes, unify")
+
+- Filter chips now carry the badge's symbols: ▲ Pathogenic, △ Likely pathogenic, ⊟ Conflicting, ◆ VUS, ○ Likely benign, ● Benign. The two e2e tests that click the Pathogenic chip were updated (`● Pathogenic` → `▲ Pathogenic`); nothing else in the tests changed.
+- Plot markers: triangle for Pathogenic and Likely pathogenic, circle for Benign and Likely benign, diamond for VUS, square for Conflicting. The plot cannot tell "likely" from "definite" by shape alone, because an outline there already means "frequency unknown"; the tooltip names the exact class. This loses a distinction the old plot made (circle vs triangle for definite vs likely). The table, chips and tooltip still make it.
+- Plot legend marks are triangle, circle and diamond (CSS shapes), and a new legend line explains VUS (diamond) and Conflicting (square). The 3D legend keeps round swatches because the 3D view draws spheres for every class.
+- New unit tests: plot marker matches the badge's shape family for every class; one chip glyph per class (381 tests).
 
 ## Parity Map
 

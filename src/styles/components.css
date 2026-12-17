@@ -553,6 +553,29 @@ select:disabled {
   border-radius: 2px;
 }
 
+/* Plot legend marks: the same shapes the plot draws (triangle, circle, diamond). */
+.shape-path-mark,
+.shape-ben-mark,
+.shape-vus-mark {
+  border: 0;
+}
+
+.shape-path-mark {
+  background: var(--ev-path);
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.shape-ben-mark {
+  background: var(--ev-ben);
+}
+
+.shape-vus-mark {
+  background: var(--ev-vus);
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+}
+
 .text-view {
   margin-top: 8px;
 }

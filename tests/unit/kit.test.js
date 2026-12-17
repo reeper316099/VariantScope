@@ -28,6 +28,27 @@ describe('evidence classes', () => {
   });
 });
 
+describe('shapes match across the app', () => {
+  it('uses the same family shape in the plot as in the badge', () => {
+    const family = {
+      'solid-triangle': 'triangle',
+      'outline-triangle': 'triangle',
+      diamond: 'rectRot',
+      'outline-circle': 'circle',
+      'solid-circle': 'circle',
+      'dash-square': 'rect',
+    };
+    for (const [name, spec] of Object.entries(EVIDENCE)) {
+      expect(CLASS_STYLE[name].pointStyle, name).toBe(family[spec.shape]);
+    }
+  });
+
+  it('keeps one glyph per class on the filter chips', () => {
+    const glyphs = Object.values(CLASS_STYLE).map((c) => c.glyph);
+    expect(new Set(glyphs).size).toBe(glyphs.length);
+  });
+});
+
 describe('ring gauge', () => {
   it('computes the share and the arc length from n of N', () => {
     const g = gaugeSpec(227, 1440);

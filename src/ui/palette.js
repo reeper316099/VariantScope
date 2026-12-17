@@ -23,19 +23,17 @@ export function plddtColor(score) {
   return plddtBand(score)?.color ?? NO_PLDDT_COLOR;
 }
 
-// Variant groups: colour AND shape/glyph differ so colour is never the only signal.
+// Variant groups. The glyph matches the Evidence badge icon (see ui/evidence.js) and is the text
+// mark on filter chips. pointStyle is the plot marker: a plot cannot use filled-vs-outline to tell
+// "likely" from "definite" (an outline there already means "frequency unknown"), so the plot draws
+// one shape per family and the tooltip names the exact class.
 export const CLASS_STYLE = {
-  Pathogenic: { group: 'pathogenic', color: '#FF6B6B', glyph: '●', pointStyle: 'circle' },
-  'Likely pathogenic': {
-    group: 'pathogenic',
-    color: '#FF6B6B',
-    glyph: '▲',
-    pointStyle: 'triangle',
-  },
-  Conflicting: { group: 'uncertain', color: '#94A3B8', glyph: '◆', pointStyle: 'rectRot' },
-  VUS: { group: 'uncertain', color: '#94A3B8', glyph: '■', pointStyle: 'rect' },
-  'Likely benign': { group: 'benign', color: '#22C55E', glyph: '▲', pointStyle: 'triangle' },
-  Benign: { group: 'benign', color: '#22C55E', glyph: '●', pointStyle: 'circle' },
+  Pathogenic: { group: 'pathogenic', glyph: '▲', pointStyle: 'triangle' },
+  'Likely pathogenic': { group: 'pathogenic', glyph: '△', pointStyle: 'triangle' },
+  Conflicting: { group: 'uncertain', glyph: '⊟', pointStyle: 'rect' },
+  VUS: { group: 'uncertain', glyph: '◆', pointStyle: 'rectRot' },
+  'Likely benign': { group: 'benign', glyph: '○', pointStyle: 'circle' },
+  Benign: { group: 'benign', glyph: '●', pointStyle: 'circle' },
 };
 
 // Sequential palette (light to dark) for pathogenic-variant density.
