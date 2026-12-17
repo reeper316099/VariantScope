@@ -395,14 +395,20 @@ select:disabled {
 .shimmer {
   height: 18px;
   border-radius: var(--radius-data);
-  background: linear-gradient(
-    90deg,
-    var(--surface-2) 25%,
-    var(--hairline) 50%,
-    var(--surface-2) 75%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite linear;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+/* The light sweep moves with transform only (cheap for the GPU). Under reduced motion the
+   animation is off and the bar is simply a still, plain block. */
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.6s infinite linear;
 }
 
 .panel-skeleton.tall .shimmer {
@@ -410,12 +416,8 @@ select:disabled {
 }
 
 @keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -1154,4 +1156,36 @@ select:disabled {
 /* The big number beside the ring already prints the value, so the ring's own text is hidden here. */
 .stat-main .ring-num {
   display: none;
+}
+
+/* ---------- Motion (opacity/transform only; all of it stops under reduced motion and Plain mode) ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+#results:not([hidden]) {
+  animation: fade-in var(--dur-med) var(--ease);
+}
+
+/* The hero helix drifts one full twist every 14 s (slow and seamless; no flashing). */
+.hero-art {
+  width: 320px;
+}
+
+.hero-art .helix {
+  animation: helix-drift 14s linear infinite;
+}
+
+@keyframes helix-drift {
+  to {
+    transform: translateX(-80px);
+  }
+}
+
+html[data-effects='off'] *,
+html[data-effects='off'] *::after {
+  animation: none !important;
+  transition: none !important;
 }

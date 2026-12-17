@@ -143,7 +143,10 @@ export function createVariantTable(root, { onSelect, onExport }) {
     wrap.replaceChildren(el('table', { class: 'variant-table' }, el('thead', {}, head), body));
     if (total === 0)
       wrap.append(
-        el('p', { class: 'message-empty', text: 'No variants match the current filters.' }),
+        el('p', {
+          class: 'message-empty',
+          text: 'No variants match the current filters. Clear a filter to see more.',
+        }),
       );
 
     clear(pager);

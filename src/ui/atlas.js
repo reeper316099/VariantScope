@@ -7,7 +7,8 @@ import { helixStrands } from './helix.js';
 
 // Draws the helix art into its slot (once).
 export function drawHeroArt(slot) {
-  fill(slot, helixStrands({ width: 320, height: 110, period: 80 }));
+  // One extra period is drawn so the slow drift (translateX by one period) loops without a jump.
+  fill(slot, helixStrands({ width: 400, height: 110, period: 80 }));
 }
 
 // Fills the stats row from the saved library entries.
