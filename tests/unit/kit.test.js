@@ -72,3 +72,15 @@ describe('frequency bar scale', () => {
     expect(HEIGHT_CAP).toBe(7);
   });
 });
+
+describe('atlas hero stats', () => {
+  it('counts only saved genes that have a variant count, and says how many that covers', async () => {
+    const { atlasStats } = await import('../../src/core/atlas.js');
+    expect(atlasStats([{ analysed: 100 }, { analysed: null }, { analysed: 50 }])).toEqual({
+      genes: 3,
+      variants: 150,
+      genesWithCount: 2,
+    });
+    expect(atlasStats([])).toEqual({ genes: 0, variants: 0, genesWithCount: 0 });
+  });
+});

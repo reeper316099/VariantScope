@@ -9,9 +9,10 @@
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to results</a>
-    <header class="topbar">
+    <header class="topbar glass">
       <h1 class="brand">
         <button id="brand-button" class="brand-button" type="button" aria-label="VariantScope home">
+          <span id="brand-mark" class="brand-mark"></span>
           VariantScope
         </button>
       </h1>
@@ -25,6 +26,10 @@
           aria-describedby="search-error"
         />
       </form>
+      <div class="top-notes">
+        <span class="chip chip-static">ClinVar · gnomAD · AlphaFold</span>
+        <span class="chip chip-static">Educational only, not medical advice</span>
+      </div>
       <div class="top-actions">
         <button id="about-button" class="icon-button" type="button">About</button>
         <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle dark mode">
@@ -42,13 +47,17 @@
       <div id="banners" class="banners"></div>
 
       <div id="welcome" class="home" aria-live="polite">
-        <section class="card empty-state">
-          <h2>Explore a gene</h2>
-          <p>
-            Enter a human gene symbol to see where disease-linked protein changes sit in the
-            AlphaFold 3D structure, how confident that structure is, and how rare the changes are in
-            the general population.
-          </p>
+        <section class="card empty-state atlas-hero glass" aria-labelledby="hero-title">
+          <div class="hero-copy">
+            <h2 id="hero-title">Explore a gene</h2>
+            <p>
+              Enter a human gene symbol to see where disease-linked protein changes sit in the
+              AlphaFold 3D structure, how confident that structure is, and how rare the changes are
+              in the general population.
+            </p>
+            <div id="hero-stats" class="hero-stats"></div>
+          </div>
+          <div id="hero-art" class="hero-art"></div>
         </section>
 
         <section id="library" class="card" aria-labelledby="library-title">
