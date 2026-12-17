@@ -46,6 +46,7 @@
   --aurora-a: rgb(45 212 191 / 16%);
   --aurora-b: rgb(139 124 255 / 18%);
   --viewer-bg: #0d1a30;
+  --scrim: rgb(2 6 20 / 62%); /* behind modal dialogs and drawers */
 
   /* Legacy banner colours (kept until the banner restyle in phase 4). */
   --banner-info-bg: #153253;
@@ -93,6 +94,7 @@
   --aurora-a: rgb(11 124 109 / 10%);
   --aurora-b: rgb(91 76 224 / 10%);
   --viewer-bg: #ffffff;
+  --scrim: rgb(15 27 58 / 42%);
 
   --banner-info-bg: #e3f0fb;
   --banner-warn-bg: #fff2cc;

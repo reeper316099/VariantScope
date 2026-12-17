@@ -61,7 +61,18 @@ html[data-effects='off'] body::before {
   display: none;
 }
 
+/* Plain mode also uses the system fonts and stronger borders. */
+html[data-effects='off'] {
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --hairline: var(--control-border);
+}
+
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --hairline: var(--control-border);
+  }
+
   .glass {
     background: var(--surface);
     -webkit-backdrop-filter: none;

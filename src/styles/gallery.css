@@ -1,0 +1,68 @@
+/* Layout for the development-only component gallery (src/gallery.html). Not loaded by the app. */
+.gallery-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  border-radius: 0;
+}
+
+.g-section {
+  margin-bottom: var(--space-9);
+}
+
+.g-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+
+.g-cell {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.g-label {
+  font-size: 0.78rem;
+}
+
+.g-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.g-pad {
+  padding: var(--space-6);
+}
+
+.g-static {
+  position: static;
+  display: block;
+}
+
+.g-wide {
+  grid-column: 1 / -1;
+}
+
+.g-static {
+  width: auto;
+}
+
+.state .helix {
+  max-width: 100%;
+  height: auto;
+}
+
+.g-sample > .panel-skeleton,
+.g-sample > .banners,
+.g-sample > .table-wrap {
+  width: 100%;
+}

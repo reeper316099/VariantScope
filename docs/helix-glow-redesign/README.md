@@ -9,6 +9,7 @@ Index of every phase report, in order. Updated at the end of each phase.
 | 0     | [Feature parity map](PARITY-MAP.md)                            | written, nothing ticked yet          |
 | 1     | [Safety net](phase-1-safety-net.md)                            | done                                 |
 | 2     | [Three mockups](phase-2-mockups.md)                            | done (picked: Glass Lab + Deep hero) |
-| 3     | [Foundations](phase-3-foundations.md)                          | done, waiting for "go"               |
+| 3     | [Foundations](phase-3-foundations.md)                          | done                                 |
+| 4     | [Component kit](phase-4-component-kit.md)                      | done, waiting for "go"               |
 
 Reports contain no personal or genetic data. Screenshots use public example genes (BRCA1, TP53) or synthetic demo records only.

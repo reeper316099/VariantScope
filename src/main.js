@@ -6,6 +6,7 @@ import './styles/accent.css';
 import './styles/legacy.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/kit.css';
 import './styles/effects.css';
 import './styles/evidence.css';
 import { cacheClearResponses } from './core/cache.js';

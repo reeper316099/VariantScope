@@ -97,66 +97,132 @@
 }
 
 .chip {
-  padding: 4px 12px;
-  border: 1px solid var(--border);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   font: inherit;
   font-size: 0.85rem;
   color: var(--text);
   background: var(--surface);
   cursor: pointer;
-  transition: background 150ms ease;
+  transition:
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .chip:hover {
   background: var(--surface-2);
 }
 
-.chip[aria-pressed='true'] {
-  color: #fff;
-  background: var(--accent-ui);
-  border-color: var(--accent-ui);
+.chip:active {
+  transform: scale(0.98);
 }
 
-[data-theme='dark'] .chip[aria-pressed='true'] {
-  color: #06202a;
+/* A filter chip that is on: brand fill (selection is a brand signal, not an evidence class). */
+.chip[aria-pressed='true'] {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/* A chip that only shows information (for example a data-source chip) is not clickable. */
+.chip-static {
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.chip-static:hover {
+  background: var(--surface-2);
+}
+
+.chip-static:active {
+  transform: none;
 }
 
 .button {
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--text);
-  background: var(--surface);
+  background: var(--surface-2);
   cursor: pointer;
   transition:
-    background 150ms ease,
-    transform 150ms ease;
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 .button:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .button[aria-pressed='true'] {
-  background: var(--surface-2);
-  border-color: var(--accent-ui);
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+/* Loading: the label stays, a small ring shows work in progress (it holds still under reduced motion). */
+.button[aria-busy='true'] {
+  position: relative;
+  padding-right: var(--space-9);
+  cursor: progress;
+}
+
+.button[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  right: var(--space-5);
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--text-muted);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .input,
 select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--text);
-  background: var(--surface);
+  background: var(--surface-2);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--banner-error-text);
 }
 
 .input {
@@ -168,8 +234,12 @@ select {
 .field {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   font-size: 0.9rem;
+}
+
+.toggle input {
+  accent-color: var(--primary);
 }
 
 .control-row {
@@ -181,14 +251,14 @@ select {
 
 /* ---------- Cards and layout ---------- */
 .card {
-  padding: 20px;
-  border: 1px solid var(--border);
+  padding: var(--space-7);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-soft);
   transition:
-    transform 200ms ease,
-    box-shadow 200ms ease;
+    transform var(--dur-med) var(--ease),
+    box-shadow var(--dur-med) var(--ease);
 }
 
 .stat-card:hover,
@@ -302,8 +372,13 @@ select {
 
 .shimmer {
   height: 18px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+  border-radius: var(--radius-data);
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--hairline) 50%,
+    var(--surface-2) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.4s infinite linear;
 }
@@ -335,8 +410,8 @@ select {
 .message-error {
   color: var(--banner-error-text);
   background: var(--banner-error-bg);
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-control);
 }
 
 .message-empty {
@@ -374,8 +449,10 @@ select {
   border-radius: 8px;
   font-size: 0.8rem;
   line-height: 1.35;
-  color: #fff;
-  background: rgb(11 31 58 / 94%);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--shadow-soft);
   pointer-events: none;
 }
 
@@ -538,6 +615,14 @@ select {
   font-size: 0.9rem;
 }
 
+.variant-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
 .variant-table th,
 .variant-table td {
   padding: 6px 10px;
@@ -551,9 +636,15 @@ select {
   border: 0;
   font: inherit;
   font-weight: 650;
-  color: var(--text);
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--text-muted);
   background: none;
   cursor: pointer;
+}
+
+.sort-button:hover {
+  color: var(--text);
 }
 
 .row {
@@ -566,7 +657,7 @@ select {
 
 .row.selected {
   background: var(--surface-2);
-  box-shadow: inset 4px 0 0 #facc15;
+  box-shadow: inset 4px 0 0 var(--primary);
 }
 
 .row.mismatch td {
@@ -586,8 +677,8 @@ select {
 .pill,
 .badge {
   display: inline-block;
-  padding: 1px 9px;
-  border-radius: 999px;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-data);
   font-size: 0.8rem;
 }
 
@@ -600,7 +691,8 @@ select {
 
 .banner {
   padding: 10px 14px;
-  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
 }
 
 .banner-info {
@@ -618,21 +710,6 @@ select {
 }
 
 /* ---------- Dialog and footer ---------- */
-.dialog {
-  max-width: 640px;
-  max-height: 85vh;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
 .footer {
   display: flex;
   justify-content: space-between;
@@ -641,7 +718,7 @@ select {
   padding: 12px 16px;
   font-size: 0.85rem;
   color: var(--text-muted);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hairline);
 }
 
 /* ---------- Breakpoints: <= 640, 641-1024, > 1024 ---------- */
@@ -761,23 +838,30 @@ select {
 }
 
 .button-primary {
-  color: #fff;
-  background: var(--accent-ui);
-  border-color: var(--accent-ui);
-}
-
-[data-theme='dark'] .button-primary {
-  color: #06202a;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: transparent;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--accent-ui);
-  filter: brightness(1.1);
+  background: var(--primary);
+  box-shadow: var(--primary-glow);
+  filter: brightness(1.08);
+}
+
+.button-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.button-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 
 .button-danger:hover:not(:disabled) {
   color: var(--banner-error-text);
   background: var(--banner-error-bg);
+  border-color: var(--banner-error-text);
 }
 
 .button-small {
@@ -858,15 +942,18 @@ select {
 
 .dialog {
   width: min(480px, calc(100vw - 32px));
-  padding: 18px 20px;
+  max-width: 640px;
+  max-height: 85vh;
+  padding: var(--space-6) var(--space-7);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: var(--scrim);
 }
 
 .dialog h3 {
@@ -879,8 +966,8 @@ select {
   font: inherit;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   box-sizing: border-box;
 }
 

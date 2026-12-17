@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VariantScope component gallery (development only)</title>
+    <link rel="icon" href="data:," />
+    <script type="module" src="./gallery.js"></script>
+  </head>
+  <body>
+    <!--
+      Development-only page: every component in every state. It is NOT part of the production
+      build (vite.config.js builds index.html only). Open it with `npm run dev`, then /gallery.html.
+      All data on this page is synthetic.
+    -->
+    <header class="solid gallery-bar">
+      <strong>Component gallery</strong>
+      <span class="muted">development only, synthetic data</span>
+      <div class="control-row">
+        <button class="button" type="button" id="g-theme" aria-pressed="false">Light theme</button>
+        <button class="button" type="button" id="g-plain" aria-pressed="false">Plain mode</button>
+      </div>
+    </header>
+    <main class="page" id="gallery" tabindex="-1"></main>
+  </body>
+</html>
