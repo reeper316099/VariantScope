@@ -81,7 +81,12 @@ export async function createStructureViewer(container, { onSelect }) {
     // Draw least severe first so pathogenic spheres end up on top.
     for (const group of ['uncertain', 'benign', 'pathogenic']) {
       if (groups[group].size === 0) continue;
-      const color = { pathogenic: '#FF6B6B', benign: '#22C55E', uncertain: '#94A3B8' }[group];
+      // Sphere colours come from the Evidence palette (CSS tokens), so they follow the theme.
+      const color = {
+        pathogenic: cssVar('--ev-path'),
+        benign: cssVar('--ev-ben'),
+        uncertain: cssVar('--ev-vus'),
+      }[group];
       viewer.addStyle(
         { resi: [...groups[group]], atom: 'CA' },
         { sphere: { radius: SPHERE_RADIUS[group], color } },
@@ -164,6 +169,7 @@ export async function createStructureViewer(container, { onSelect }) {
   resizeObserver.observe(container);
   const onTheme = () => {
     viewer.setBackgroundColor(cssVar('--viewer-bg') || '#ffffff', 1);
+    restyle(); // sphere colours come from theme tokens, so they must be re-applied
     viewer.render();
   };
   window.addEventListener('vs:theme', onTheme);

@@ -10,7 +10,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--abyss);
   color: var(--text);
   font: 15px/1.5 var(--font);
   font-variant-numeric: tabular-nums;
@@ -49,7 +49,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--secondary);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -84,6 +84,20 @@ a {
   margin: 8px 0 0;
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+/* Thin scrollbars that follow the theme (standard properties; WebKit uses its own defaults). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--control-border) transparent;
+}
+
+/* Sequences, protein changes, coordinates and IDs use the monospace font. */
+.mono,
+code,
+kbd {
+  font-family: var(--mono);
+  font-variant-ligatures: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

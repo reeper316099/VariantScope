@@ -1,8 +1,13 @@
 // App bootstrap and orchestration: search -> load -> render every panel, with loading, error,
 // empty and partial states, and shared selection between the 3D view, the plot and the table.
+import './styles/fonts.css';
 import './styles/tokens.css';
+import './styles/accent.css';
+import './styles/legacy.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/effects.css';
+import './styles/evidence.css';
 import { cacheClearResponses } from './core/cache.js';
 import { variantsToCsv } from './core/csv.js';
 import { formatAge, formatCount, formatDateTime } from './core/format.js';

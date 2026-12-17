@@ -440,16 +440,17 @@ select {
   border-radius: 50%;
 }
 
+/* Legend shapes use the Evidence palette (never the brand colours). */
 .shape-pathogenic {
-  background: var(--accent);
+  background: var(--ev-path);
 }
 
 .shape-benign {
-  background: var(--benign);
+  background: var(--ev-ben);
 }
 
 .shape-uncertain {
-  background: var(--vus);
+  background: var(--ev-vus);
   border-radius: 2px;
 }
 
@@ -588,27 +589,6 @@ select {
   padding: 1px 9px;
   border-radius: 999px;
   font-size: 0.8rem;
-}
-
-.pill-pathogenic,
-.badge-absent,
-.badge-ultra-rare {
-  color: var(--pill-pathogenic-text);
-  background: var(--pill-pathogenic-bg);
-}
-
-.pill-benign,
-.badge-common {
-  color: var(--pill-benign-text);
-  background: var(--pill-benign-bg);
-}
-
-.pill-uncertain,
-.badge-rare,
-.badge-low-frequency,
-.badge-unknown {
-  color: var(--pill-uncertain-text);
-  background: var(--pill-uncertain-bg);
 }
 
 /* ---------- Banners ---------- */

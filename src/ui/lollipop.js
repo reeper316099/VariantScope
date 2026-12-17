@@ -224,9 +224,9 @@ export function createLollipop(canvas, { onSelect }) {
   // Rebuilds the datasets from state (variants, VUS toggle).
   const rebuild = () => {
     const groups = {
-      pathogenic: dataset('Pathogenic / Likely pathogenic', 'pathogenic', 1, '--accent'),
-      benign: dataset('Benign / Likely benign', 'benign', -1, '--benign'),
-      uncertain: dataset('VUS / Conflicting', 'uncertain', 1, '--vus'),
+      pathogenic: dataset('Pathogenic / Likely pathogenic', 'pathogenic', 1, '--ev-path'),
+      benign: dataset('Benign / Likely benign', 'benign', -1, '--ev-ben'),
+      uncertain: dataset('VUS / Conflicting', 'uncertain', 1, '--ev-vus'),
     };
     for (const variant of state.variants) {
       const style = CLASS_STYLE[variant.classification];

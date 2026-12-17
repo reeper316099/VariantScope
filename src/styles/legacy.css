@@ -1,0 +1,8 @@
+/* Legacy token names still used by components.css and the canvas code. They point at the new
+   Helix Glow tokens so the old layout keeps working while screens are restyled one by one
+   (phases 4 to 6). Delete a line here once nothing references the old name. */
+:root {
+  --bg: var(--abyss);
+  --border: var(--hairline);
+  --accent-ui: var(--primary);
+}

@@ -23,6 +23,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test --project=web",
     "lint": "eslint .",
+    "check:styles": "node scripts/check-styles.mjs",
+    "contrast": "node scripts/contrast-report.mjs",
     "format": "prettier --write .",
     "build:app": "node scripts/build-desktop-go.mjs",
     "package:app": "node scripts/package-desktop-go.mjs"
