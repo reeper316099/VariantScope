@@ -2,7 +2,7 @@
 
 All notable changes to VariantScope are listed here, newest first.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-17
 
 ### What's new
 

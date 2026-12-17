@@ -253,7 +253,7 @@ Installers appear in `release-go/`: a `.dmg` on macOS, the installer and portabl
 
 ## What has been tested
 
-"Tested locally" means it was run on the developer's Mac (Apple Silicon). "Verified by CI" means GitHub Actions ran it on its machines and it passed. Last updated 29 Nov 2026 (version 0.7.0).
+"Tested locally" means it was run on the developer's Mac (Apple Silicon). "Verified by CI" means GitHub Actions ran it on its machines and it passed. Last updated 17 Dec 2026 (version 0.8.0).
 
 | Target                                                                                                                                                                                                    | Status                                                                                                                                        |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
