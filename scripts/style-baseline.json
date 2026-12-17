@@ -1,7 +1,6 @@
 {
   "colors:src/styles/components.css": 10,
-  "colors:src/ui/lollipop.js": 1,
   "colors:src/ui/palette.js": 10,
-  "colors:src/ui/viewer3d.js": 7,
+  "colors:src/ui/viewer3d.js": 3,
   "spacing:src/styles/components.css": 26
 }

@@ -98,7 +98,7 @@ export function createLollipop(canvas, { onSelect }) {
         chart.getDatasetMeta(i).data.forEach((point, index) => {
           if (set.data[index].variant.clinvarId !== state.selectedId) return;
           ctx.save();
-          ctx.strokeStyle = '#FACC15';
+          ctx.strokeStyle = cssVar('--text');
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(point.x, point.y, 10, 0, Math.PI * 2);

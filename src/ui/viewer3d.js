@@ -96,7 +96,7 @@ export async function createStructureViewer(container, { onSelect }) {
     if (selected) {
       viewer.addStyle(
         { resi: [selected.position], atom: 'CA' },
-        { sphere: { radius: 2.1, color: '#FACC15', opacity: 0.85 } },
+        { sphere: { radius: 2.1, color: cssVar('--text'), opacity: 0.85 } },
       );
     }
     viewer.render();
@@ -249,10 +249,10 @@ export async function createStructureViewer(container, { onSelect }) {
         variant.proteinChange,
         {
           fontSize: 14,
-          fontColor: '#ffffff',
-          backgroundColor: '#0B1F3A',
+          fontColor: cssVar('--text'),
+          backgroundColor: cssVar('--surface-2'),
           backgroundOpacity: 0.9,
-          borderColor: '#FACC15',
+          borderColor: cssVar('--text'),
           borderThickness: 1.5,
           inFront: true,
         },
