@@ -1,0 +1,101 @@
+/* Evidence badge: the only way clinical classes (ClinVar) are shown. Each class has its own icon
+   shape, its text label (exactly as the source reports it) and a colour from the fixed Evidence
+   palette. Colour is the third cue, never the only one, and brand colours are never used here. */
+.ev {
+  --ev-c: var(--ev-other);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-3);
+  border: 1px solid var(--ev-c);
+  border-radius: var(--radius-data);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text);
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.ev svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--ev-c);
+}
+
+.ev-path {
+  --ev-c: var(--ev-path);
+}
+
+.ev-lpath {
+  --ev-c: var(--ev-lpath);
+}
+
+.ev-vus {
+  --ev-c: var(--ev-vus);
+}
+
+.ev-lben {
+  --ev-c: var(--ev-lben);
+}
+
+.ev-ben {
+  --ev-c: var(--ev-ben);
+}
+
+.ev-other {
+  --ev-c: var(--ev-other);
+}
+
+/* Rarity badge (gnomAD frequency bucket): a magnitude scale, deliberately not the evidence colours.
+   The bucket name is always printed. */
+.badge {
+  --rar-c: var(--rar-unknown);
+  border: 1px solid var(--rar-c);
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.badge-absent {
+  --rar-c: var(--rar-absent);
+}
+
+.badge-ultra-rare {
+  --rar-c: var(--rar-ultra-rare);
+}
+
+.badge-rare {
+  --rar-c: var(--rar-rare);
+}
+
+.badge-low-frequency {
+  --rar-c: var(--rar-low-frequency);
+}
+
+.badge-common {
+  --rar-c: var(--rar-common);
+}
+
+.badge-unknown {
+  --rar-c: var(--rar-unknown);
+}
+
+/* The three class groups the app draws today (pill text already starts with a shape glyph). */
+.pill {
+  --ev-c: var(--ev-other);
+  border: 1px solid var(--ev-c);
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.pill-pathogenic {
+  --ev-c: var(--ev-path);
+}
+
+.pill-benign {
+  --ev-c: var(--ev-ben);
+}
+
+.pill-uncertain {
+  --ev-c: var(--ev-vus);
+}

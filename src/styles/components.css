@@ -2,12 +2,16 @@
 
 /* ---------- Top bar and search ---------- */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 16px;
-  padding: 12px 16px;
-  color: #fff;
-  background: linear-gradient(90deg, #0b1f3a, #0b5e63 70%, #0f766e);
+  gap: var(--space-4) var(--space-6);
+  padding: var(--space-4) var(--space-6);
+  border-radius: 0;
+  border-width: 0 0 1px;
 }
 
 .brand {
@@ -17,48 +21,66 @@
 
 /* The app name is a button that returns to the home page; it looks like plain heading text. */
 .brand-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: 0;
   border: 0;
   font: inherit;
-  color: inherit;
+  color: var(--text);
   background: none;
   cursor: pointer;
 }
 
+.brand-mark {
+  display: inline-flex;
+}
+
 .search {
   flex: 1;
+  min-width: 200px;
   max-width: 420px;
 }
 
 .search input {
   width: 100%;
-  padding: 8px 14px;
-  border: 0;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   font: inherit;
-  color: #0f1b2d;
-  background: #fff;
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.search input::placeholder {
+  color: var(--text-muted);
+}
+
+.top-notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 .top-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-4);
   margin-left: auto;
 }
 
 .icon-button {
-  padding: 8px 14px;
-  border: 1px solid rgb(255 255 255 / 60%);
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   font: inherit;
-  color: #fff;
+  color: var(--text);
   background: transparent;
   cursor: pointer;
-  transition: background 150ms ease;
+  transition: background var(--dur-fast) var(--ease);
 }
 
 .icon-button:hover {
-  background: rgb(255 255 255 / 18%);
+  background: var(--surface-2);
 }
 
 .search-error {
@@ -97,66 +119,132 @@
 }
 
 .chip {
-  padding: 4px 12px;
-  border: 1px solid var(--border);
+  padding: var(--space-2) var(--space-5);
+  border: 1px solid var(--control-border);
   border-radius: 999px;
   font: inherit;
   font-size: 0.85rem;
   color: var(--text);
   background: var(--surface);
   cursor: pointer;
-  transition: background 150ms ease;
+  transition:
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
 }
 
 .chip:hover {
   background: var(--surface-2);
 }
 
-.chip[aria-pressed='true'] {
-  color: #fff;
-  background: var(--accent-ui);
-  border-color: var(--accent-ui);
+.chip:active {
+  transform: scale(0.98);
 }
 
-[data-theme='dark'] .chip[aria-pressed='true'] {
-  color: #06202a;
+/* A filter chip that is on: brand fill (selection is a brand signal, not an evidence class). */
+.chip[aria-pressed='true'] {
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/* A chip that only shows information (for example a data-source chip) is not clickable. */
+.chip-static {
+  color: var(--text-muted);
+  background: var(--surface-2);
+  border-color: var(--hairline);
+  cursor: default;
+}
+
+.chip-static:hover {
+  background: var(--surface-2);
+}
+
+.chip-static:active {
+  transform: none;
 }
 
 .button {
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-6);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--text);
-  background: var(--surface);
+  background: var(--surface-2);
   cursor: pointer;
   transition:
-    background 150ms ease,
-    transform 150ms ease;
+    background var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 .button:hover:not(:disabled) {
-  background: var(--surface-2);
+  background: var(--surface);
+  transform: translateY(-1px);
+}
+
+.button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .button:disabled {
   opacity: 0.5;
-  cursor: default;
+  cursor: not-allowed;
 }
 
 .button[aria-pressed='true'] {
-  background: var(--surface-2);
-  border-color: var(--accent-ui);
+  background: var(--surface);
+  border-color: var(--primary);
+}
+
+/* Loading: the label stays, a small ring shows work in progress (it holds still under reduced motion). */
+.button[aria-busy='true'] {
+  position: relative;
+  padding-right: var(--space-9);
+  cursor: progress;
+}
+
+.button[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  right: var(--space-5);
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--text-muted);
+  border-top-color: var(--text);
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .input,
 select {
-  padding: 6px 10px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   font: inherit;
   color: var(--text);
-  background: var(--surface);
+  background: var(--surface-2);
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:disabled,
+select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--banner-error-text);
 }
 
 .input {
@@ -168,11 +256,28 @@ select {
 .field {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   font-size: 0.9rem;
 }
 
+.toggle input {
+  accent-color: var(--primary);
+}
+
+/* A select is as wide as its longest option; on a 320px phone it must shrink instead of widening the page. */
+.field {
+  max-width: 100%;
+}
+
+.field select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .control-row {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -181,14 +286,14 @@ select {
 
 /* ---------- Cards and layout ---------- */
 .card {
-  padding: 20px;
-  border: 1px solid var(--border);
+  padding: var(--space-7);
+  border: 1px solid var(--hairline);
   border-radius: var(--radius);
   background: var(--surface);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow-soft);
   transition:
-    transform 200ms ease,
-    box-shadow 200ms ease;
+    transform var(--dur-med) var(--ease),
+    box-shadow var(--dur-med) var(--ease);
 }
 
 .stat-card:hover,
@@ -302,10 +407,21 @@ select {
 
 .shimmer {
   height: 18px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.4s infinite linear;
+  border-radius: var(--radius-data);
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+/* The light sweep moves with transform only (cheap for the GPU). Under reduced motion the
+   animation is off and the bar is simply a still, plain block. */
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--hairline), transparent);
+  transform: translateX(-100%);
+  animation: shimmer 1.6s infinite linear;
 }
 
 .panel-skeleton.tall .shimmer {
@@ -313,12 +429,8 @@ select {
 }
 
 @keyframes shimmer {
-  from {
-    background-position: 200% 0;
-  }
-
   to {
-    background-position: -200% 0;
+    transform: translateX(100%);
   }
 }
 
@@ -335,8 +447,8 @@ select {
 .message-error {
   color: var(--banner-error-text);
   background: var(--banner-error-bg);
-  padding: 8px 12px;
-  border-radius: 10px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-control);
 }
 
 .message-empty {
@@ -374,8 +486,10 @@ select {
   border-radius: 8px;
   font-size: 0.8rem;
   line-height: 1.35;
-  color: #fff;
-  background: rgb(11 31 58 / 94%);
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--control-border);
+  box-shadow: var(--shadow-soft);
   pointer-events: none;
 }
 
@@ -440,17 +554,41 @@ select {
   border-radius: 50%;
 }
 
+/* Legend shapes use the Evidence palette (never the brand colours). */
 .shape-pathogenic {
-  background: var(--accent);
+  background: var(--ev-path);
 }
 
 .shape-benign {
-  background: var(--benign);
+  background: var(--ev-ben);
 }
 
 .shape-uncertain {
-  background: var(--vus);
+  background: var(--ev-vus);
   border-radius: 2px;
+}
+
+/* Plot legend marks: the same shapes the plot draws (triangle, circle, diamond). */
+.shape-path-mark,
+.shape-ben-mark,
+.shape-vus-mark {
+  border: 0;
+}
+
+.shape-path-mark {
+  background: var(--ev-path);
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.shape-ben-mark {
+  background: var(--ev-ben);
+}
+
+.shape-vus-mark {
+  background: var(--ev-vus);
+  border-radius: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
 
 .text-view {
@@ -537,6 +675,14 @@ select {
   font-size: 0.9rem;
 }
 
+.variant-table th {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-2);
+}
+
 .variant-table th,
 .variant-table td {
   padding: 6px 10px;
@@ -550,9 +696,15 @@ select {
   border: 0;
   font: inherit;
   font-weight: 650;
-  color: var(--text);
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: var(--text-muted);
   background: none;
   cursor: pointer;
+}
+
+.sort-button:hover {
+  color: var(--text);
 }
 
 .row {
@@ -565,7 +717,7 @@ select {
 
 .row.selected {
   background: var(--surface-2);
-  box-shadow: inset 4px 0 0 #facc15;
+  box-shadow: inset 4px 0 0 var(--primary);
 }
 
 .row.mismatch td {
@@ -585,30 +737,9 @@ select {
 .pill,
 .badge {
   display: inline-block;
-  padding: 1px 9px;
-  border-radius: 999px;
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-data);
   font-size: 0.8rem;
-}
-
-.pill-pathogenic,
-.badge-absent,
-.badge-ultra-rare {
-  color: var(--pill-pathogenic-text);
-  background: var(--pill-pathogenic-bg);
-}
-
-.pill-benign,
-.badge-common {
-  color: var(--pill-benign-text);
-  background: var(--pill-benign-bg);
-}
-
-.pill-uncertain,
-.badge-rare,
-.badge-low-frequency,
-.badge-unknown {
-  color: var(--pill-uncertain-text);
-  background: var(--pill-uncertain-bg);
 }
 
 /* ---------- Banners ---------- */
@@ -620,7 +751,8 @@ select {
 
 .banner {
   padding: 10px 14px;
-  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-control);
 }
 
 .banner-info {
@@ -638,21 +770,6 @@ select {
 }
 
 /* ---------- Dialog and footer ---------- */
-.dialog {
-  max-width: 640px;
-  max-height: 85vh;
-  padding: 24px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  color: var(--text);
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.dialog::backdrop {
-  background: rgb(0 0 0 / 50%);
-}
-
 .footer {
   display: flex;
   justify-content: space-between;
@@ -661,7 +778,7 @@ select {
   padding: 12px 16px;
   font-size: 0.85rem;
   color: var(--text-muted);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hairline);
 }
 
 /* ---------- Breakpoints: <= 640, 641-1024, > 1024 ---------- */
@@ -781,23 +898,30 @@ select {
 }
 
 .button-primary {
-  color: #fff;
-  background: var(--accent-ui);
-  border-color: var(--accent-ui);
-}
-
-[data-theme='dark'] .button-primary {
-  color: #06202a;
+  color: var(--on-primary);
+  background: var(--primary);
+  border-color: transparent;
 }
 
 .button-primary:hover:not(:disabled) {
-  background: var(--accent-ui);
-  filter: brightness(1.1);
+  background: var(--primary);
+  box-shadow: var(--primary-glow);
+  filter: brightness(1.08);
+}
+
+.button-ghost {
+  background: transparent;
+  border-color: transparent;
+}
+
+.button-ghost:hover:not(:disabled) {
+  background: var(--surface-2);
 }
 
 .button-danger:hover:not(:disabled) {
   color: var(--banner-error-text);
   background: var(--banner-error-bg);
+  border-color: var(--banner-error-text);
 }
 
 .button-small {
@@ -878,15 +1002,18 @@ select {
 
 .dialog {
   width: min(480px, calc(100vw - 32px));
-  padding: 18px 20px;
+  max-width: 640px;
+  max-height: 85vh;
+  padding: var(--space-6) var(--space-7);
   color: var(--text);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: var(--scrim);
 }
 
 .dialog h3 {
@@ -899,8 +1026,8 @@ select {
   font: inherit;
   color: var(--text);
   background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
   box-sizing: border-box;
 }
 
@@ -972,4 +1099,107 @@ select {
 
 .overview-text {
   margin: 0 0 6px;
+}
+
+/* ---------- Atlas hero (home page) ---------- */
+.atlas-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-7);
+}
+
+.hero-art {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.hero-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-7);
+  margin-top: var(--space-6);
+}
+
+.hero-stat .stat-value {
+  font-size: 1.6rem;
+}
+
+@media (max-width: 800px) {
+  .atlas-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hero-art {
+    display: none;
+  }
+}
+
+/* On a phone the header is tall (it wraps), so it scrolls away instead of covering the screen. */
+@media (max-width: 640px) {
+  .topbar {
+    position: static;
+  }
+}
+
+/* ---------- Gene page ---------- */
+.stat-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.stat-main .gauge-ring {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.gene-header .chip-row {
+  margin-top: var(--space-4);
+}
+
+/* In the table the badge and frequency bar sit inline and never wrap mid-badge. */
+.variant-table .ev,
+.variant-table .freq {
+  white-space: nowrap;
+}
+
+/* The big number beside the ring already prints the value, so the ring's own text is hidden here. */
+.stat-main .ring-num {
+  display: none;
+}
+
+/* ---------- Motion (opacity/transform only; all of it stops under reduced motion and Plain mode) ---------- */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+#results:not([hidden]) {
+  animation: fade-in var(--dur-med) var(--ease);
+}
+
+/* The hero helix drifts one full twist every 14 s (slow and seamless; no flashing). */
+.hero-art {
+  width: 320px;
+}
+
+.hero-art .helix {
+  animation: helix-drift 14s linear infinite;
+}
+
+@keyframes helix-drift {
+  to {
+    transform: translateX(-80px);
+  }
+}
+
+html[data-effects='off'] *,
+html[data-effects='off'] *::after {
+  animation: none !important;
+  transition: none !important;
 }

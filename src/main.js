@@ -1,8 +1,14 @@
 // App bootstrap and orchestration: search -> load -> render every panel, with loading, error,
 // empty and partial states, and shared selection between the 3D view, the plot and the table.
+import './styles/fonts.css';
 import './styles/tokens.css';
+import './styles/accent.css';
+import './styles/legacy.css';
 import './styles/base.css';
 import './styles/components.css';
+import './styles/kit.css';
+import './styles/effects.css';
+import './styles/evidence.css';
 import { cacheClearResponses } from './core/cache.js';
 import { variantsToCsv } from './core/csv.js';
 import { formatAge, formatCount, formatDateTime } from './core/format.js';
@@ -42,6 +48,8 @@ import {
   renameFolder,
   setGeneFolders,
 } from './core/folders.js';
+import { drawHeroArt, renderAtlasStats } from './ui/atlas.js';
+import { helixMark } from './ui/helix.js';
 import { armDeleteAll, renderHome } from './ui/home.js';
 import { createLollipop } from './ui/lollipop.js';
 import { PLDDT_BANDS } from './ui/palette.js';
@@ -229,6 +237,7 @@ async function renderLibrary() {
   const all = listLibrary();
   const sizes = new Map(all.map((entry) => [entry.symbol, sizeOfEntry(entry, saved)]));
   const symbols = all.map((entry) => entry.symbol);
+  renderAtlasStats($('hero-stats'), all);
   const layout = currentLayout(symbols);
   if (layout && app.folderId !== null && !layout.folders[app.folderId]) app.folderId = null;
   const shown = layout ? new Set(genesIn(layout, app.folderId, symbols)) : null;
@@ -578,6 +587,8 @@ function exportPng() {
 
 // ---------- Environment, menu and links ----------
 
+$('brand-mark').append(helixMark());
+drawHeroArt($('hero-art'));
 renderLibrary(); // the home page is the first thing shown
 
 // Shows which build is running (desktop app with its version, or the web version).

@@ -81,7 +81,12 @@ export async function createStructureViewer(container, { onSelect }) {
     // Draw least severe first so pathogenic spheres end up on top.
     for (const group of ['uncertain', 'benign', 'pathogenic']) {
       if (groups[group].size === 0) continue;
-      const color = { pathogenic: '#FF6B6B', benign: '#22C55E', uncertain: '#94A3B8' }[group];
+      // Sphere colours come from the Evidence palette (CSS tokens), so they follow the theme.
+      const color = {
+        pathogenic: cssVar('--ev-path'),
+        benign: cssVar('--ev-ben'),
+        uncertain: cssVar('--ev-vus'),
+      }[group];
       viewer.addStyle(
         { resi: [...groups[group]], atom: 'CA' },
         { sphere: { radius: SPHERE_RADIUS[group], color } },
@@ -91,7 +96,7 @@ export async function createStructureViewer(container, { onSelect }) {
     if (selected) {
       viewer.addStyle(
         { resi: [selected.position], atom: 'CA' },
-        { sphere: { radius: 2.1, color: '#FACC15', opacity: 0.85 } },
+        { sphere: { radius: 2.1, color: cssVar('--text'), opacity: 0.85 } },
       );
     }
     viewer.render();
@@ -164,6 +169,7 @@ export async function createStructureViewer(container, { onSelect }) {
   resizeObserver.observe(container);
   const onTheme = () => {
     viewer.setBackgroundColor(cssVar('--viewer-bg') || '#ffffff', 1);
+    restyle(); // sphere colours come from theme tokens, so they must be re-applied
     viewer.render();
   };
   window.addEventListener('vs:theme', onTheme);
@@ -243,10 +249,10 @@ export async function createStructureViewer(container, { onSelect }) {
         variant.proteinChange,
         {
           fontSize: 14,
-          fontColor: '#ffffff',
-          backgroundColor: '#0B1F3A',
+          fontColor: cssVar('--text'),
+          backgroundColor: cssVar('--surface-2'),
           backgroundOpacity: 0.9,
-          borderColor: '#FACC15',
+          borderColor: cssVar('--text'),
           borderThickness: 1.5,
           inFront: true,
         },

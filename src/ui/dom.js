@@ -18,6 +18,16 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
+// Creates an SVG element (SVG needs its own namespace). Attributes only: no inline styles.
+export function svgEl(tag, attrs = {}, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value !== null && value !== undefined && value !== false) node.setAttribute(key, value);
+  }
+  for (const child of children.flat()) if (child) node.append(child);
+  return node;
+}
+
 // Replaces a node's children with the given ones, skipping null/false (native append would
 // write the text "null").
 export function fill(node, ...children) {

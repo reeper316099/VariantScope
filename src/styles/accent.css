@@ -1,0 +1,14 @@
+/* Per-app strand accent. VariantScope uses Helix Teal. This is the only design-token file that
+   differs between apps in the family (GeneExplorer would use Strand Violet, and so on). */
+:root,
+[data-theme='dark'] {
+  --primary: #2dd4bf;
+  --on-primary: #04201c; /* button label on a --primary fill */
+  --primary-glow: 0 0 24px rgb(45 212 191 / 30%); /* selected or primary things only */
+}
+
+[data-theme='light'] {
+  --primary: #0b7c6d;
+  --on-primary: #ffffff;
+  --primary-glow: none; /* light theme uses soft shadows instead of glow */
+}

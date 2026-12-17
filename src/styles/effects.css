@@ -1,0 +1,89 @@
+/* Effects layer: frosted glass, aurora backdrop and glow. These are decoration only and carry no
+   meaning. Every effect has a solid fallback and an off switch:
+   - html[data-effects='off'] is "Plain mode" (no glass, blur, glow, gradients or ambient motion);
+   - the same rules apply automatically for prefers-reduced-transparency and prefers-contrast: more.
+   Glass is for chrome and a few hero cards only (at most 3 blur layers on screen), never for tables,
+   plots or the 3D view. Data always sits on a solid --surface. */
+
+/* Frosted glass card: solid fallback first, then the blur version where the webview supports it. */
+.glass {
+  background: var(--glass-fallback);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(120%);
+    backdrop-filter: blur(var(--blur)) saturate(120%);
+  }
+}
+
+/* A solid data surface: where anything read for more than a second sits. */
+.solid {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+/* Glow marks "selected", "primary" or "live"; at most one glowing thing per region. */
+.glow {
+  box-shadow: var(--primary-glow);
+}
+
+/* Aurora: two very low-contrast radial gradients behind the page (static, no animation). It is a
+   pseudo-element so no markup changes. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(900px 520px at 12% -5%, var(--aurora-a), transparent 70%),
+    radial-gradient(800px 520px at 95% 8%, var(--aurora-b), transparent 70%),
+    linear-gradient(180deg, var(--abyss), var(--abyss-2));
+}
+
+/* Plain mode and system preferences: solid surfaces, no blur, no glow, no gradients. */
+html[data-effects='off'] .glass {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-effects='off'] .glow {
+  box-shadow: none;
+}
+
+html[data-effects='off'] body::before {
+  display: none;
+}
+
+/* Plain mode also uses the system fonts and stronger borders. */
+html[data-effects='off'] {
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --hairline: var(--control-border);
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --hairline: var(--control-border);
+  }
+
+  .glass {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .glow {
+    box-shadow: none;
+  }
+
+  body::before {
+    display: none;
+  }
+}

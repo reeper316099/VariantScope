@@ -1,0 +1,367 @@
+/* Component kit: the reusable pieces the screens are built from. Everything uses design tokens
+   (no raw colours). Each component has hover, pressed, focus-visible (global ring), disabled and,
+   where it applies, selected / loading / error states. Interactive motion uses --dur-* and --ease. */
+
+/* ---------- Switch (checkbox with role="switch") ---------- */
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 22px;
+  margin: 0;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease);
+}
+
+.switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.switch:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.switch:checked::before {
+  background: var(--on-primary);
+  transform: translateX(16px);
+}
+
+.switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Tabs ---------- */
+.tabs {
+  display: flex;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.tab {
+  padding: var(--space-4) var(--space-5);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font: inherit;
+  color: var(--text-muted);
+  background: none;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
+}
+
+.tab:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.tab[aria-selected='true'] {
+  color: var(--text);
+  border-bottom-color: var(--primary);
+}
+
+.tab:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------- Menu (popover list of actions) ---------- */
+.menu {
+  display: grid;
+  min-width: 200px;
+  padding: var(--space-2);
+  margin: 0;
+  list-style: none;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: var(--radius-data);
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: none;
+  cursor: pointer;
+}
+
+.menu-item:hover:not(:disabled),
+.menu-item[aria-checked='true'] {
+  background: var(--surface-2);
+}
+
+.menu-item:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.menu-hint {
+  color: var(--text-muted);
+}
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+  display: inline-block;
+  max-width: 260px;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-data);
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ---------- Drawer (side panel) ---------- */
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  width: min(420px, 100vw);
+  padding: var(--space-7);
+  overflow-y: auto;
+  border-left: 1px solid var(--control-border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: transform var(--dur-med) var(--ease);
+}
+
+.drawer[hidden] {
+  display: none;
+}
+
+/* A drawer drawn in the flow (used by the gallery to show it without covering the page). */
+.drawer-inline {
+  position: static;
+  width: auto;
+  max-width: 420px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+}
+
+.drawer-head h3 {
+  margin: 0;
+}
+
+/* ---------- Toast ---------- */
+.toast-stack {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: 30;
+  display: grid;
+  gap: var(--space-4);
+  width: min(360px, calc(100vw - 32px));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--control-border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+}
+
+.toast-error {
+  border-left-color: var(--banner-error-text);
+}
+
+/* ---------- Progress ---------- */
+.progress {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.progress progress {
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hairline);
+  overflow: hidden;
+}
+
+.progress progress::-webkit-progress-bar {
+  background: var(--hairline);
+}
+
+.progress progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.progress progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+/* ---------- Ring gauge (real bounded values only; the number is always printed) ---------- */
+.gauge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.ring-bg {
+  fill: none;
+  stroke: var(--hairline);
+  stroke-width: 8;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.ring-num {
+  font: 700 15px var(--font);
+  fill: var(--text);
+}
+
+.ring-na {
+  font-size: 13px;
+  font-weight: 400;
+  fill: var(--text-muted);
+}
+
+.gauge-label {
+  font-weight: 600;
+}
+
+.gauge-detail,
+.gauge-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Frequency mini-bar ---------- */
+.freq {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+
+.freq-track {
+  fill: var(--hairline);
+}
+
+.freq-fill {
+  fill: var(--secondary);
+}
+
+.freq-n {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.freq-na {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ---------- Empty and error states ---------- */
+.state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  padding: var(--space-9) var(--space-7);
+  text-align: center;
+  border: 1px dashed var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.state h3,
+.state p {
+  margin: 0;
+  max-width: 48ch;
+  overflow-wrap: anywhere;
+}
+
+.state p {
+  color: var(--text-muted);
+}
+
+.state-error {
+  border-style: solid;
+  border-color: var(--banner-error-text);
+}
+
+.helix-a {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.helix-b {
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.helix-rung {
+  fill: none;
+  stroke: var(--secondary);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+/* ---------- Code block (monospace, for IDs, coordinates and copyable text) ---------- */
+.codeblock {
+  margin: 0;
+  padding: var(--space-5) var(--space-6);
+  overflow-x: auto;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-data);
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--surface-2);
+}

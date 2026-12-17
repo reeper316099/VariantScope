@@ -2,12 +2,12 @@
 // height = -log10(gnomAD AF) capped, with a pLDDT strip under the axis and drag-to-zoom.
 import { Chart, LinearScale, PointElement, ScatterController, Tooltip } from 'chart.js';
 import { formatAf } from '../core/format.js';
+import { HEIGHT_CAP } from '../core/frequency.js';
 import { CLASS_STYLE, NO_PLDDT_COLOR, cssVar, plddtColor } from './palette.js';
 
 Chart.register(ScatterController, LinearScale, PointElement, Tooltip);
 
-// Height cap: absent variants are drawn at the cap; present ones at -log10(AF), at most the cap.
-export const HEIGHT_CAP = 7;
+export { HEIGHT_CAP };
 // Variants with unknown frequency (gnomAD failed or ambiguous) sit just above/below the baseline.
 const UNKNOWN_HEIGHT = 0.5;
 const STRIP_HEIGHT = 12;
@@ -98,7 +98,7 @@ export function createLollipop(canvas, { onSelect }) {
         chart.getDatasetMeta(i).data.forEach((point, index) => {
           if (set.data[index].variant.clinvarId !== state.selectedId) return;
           ctx.save();
-          ctx.strokeStyle = '#FACC15';
+          ctx.strokeStyle = cssVar('--text');
           ctx.lineWidth = 3;
           ctx.beginPath();
           ctx.arc(point.x, point.y, 10, 0, Math.PI * 2);
@@ -224,9 +224,9 @@ export function createLollipop(canvas, { onSelect }) {
   // Rebuilds the datasets from state (variants, VUS toggle).
   const rebuild = () => {
     const groups = {
-      pathogenic: dataset('Pathogenic / Likely pathogenic', 'pathogenic', 1, '--accent'),
-      benign: dataset('Benign / Likely benign', 'benign', -1, '--benign'),
-      uncertain: dataset('VUS / Conflicting', 'uncertain', 1, '--vus'),
+      pathogenic: dataset('Pathogenic / Likely pathogenic', 'pathogenic', 1, '--ev-path'),
+      benign: dataset('Benign / Likely benign', 'benign', -1, '--ev-ben'),
+      uncertain: dataset('VUS / Conflicting', 'uncertain', 1, '--ev-vus'),
     };
     for (const variant of state.variants) {
       const style = CLASS_STYLE[variant.classification];

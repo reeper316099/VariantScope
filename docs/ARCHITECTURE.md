@@ -22,7 +22,7 @@ src/
   main.js             wires everything together (search, home page, folders, menu events)
   core/               logic with no DOM: fetching, parsing, joining, stats, saving
   ui/                 drawing code: 3D viewer, plot, table, cards, home page, dialogs
-  styles/             tokens.css (colours), components.css, layout
+  styles/             tokens.css (colours, spacing, motion), base/effects/accent.css, components.css, kit.css (switch, tabs, drawer, toast...), evidence.css (class colours), fonts.css, legacy.css (old names), gallery.css (dev only)
 desktop/              the Go desktop app (Wails)
   main.go             opens the window: security header, single instance, window size
   app.go              the functions the page may call (bound by Wails)
@@ -292,3 +292,12 @@ class node_cards,node_viewer,node_plot,node_table,node_selection,node_home,node_
 class node_desktopbridge,node_fetcher,node_diskcache toneRose
 class node_user toneIndigo
 ```
+
+## The look (Helix Glow)
+
+- **Tokens first.** Every colour, space, radius and duration is a CSS variable in `src/styles/tokens.css`. Dark ("Deep Sea") is the default, light is "Daylit Lab". `scripts/check-styles.mjs` fails the build if new hard-coded colours or off-scale spacing appear (the count may only go down; `scripts/style-baseline.json`).
+- **Evidence colours are separate from brand colours.** ClinVar classes use `--ev-*` only, on evidence selectors only, and are never colour alone: each class has a shape and a label (`src/ui/evidence.js`, `src/ui/palette.js`).
+- **Plain mode.** `html[data-effects='off']` turns off glass, blur, glow and all animation. It switches on by itself for "reduce transparency" or "more contrast". Reduced motion stops the animation.
+- **Limits.** At most 3 `backdrop-filter` layers on a screen, never on tables, lists or canvases. Motion uses only opacity and transform. Fonts (Inter, IBM Plex Mono) are bundled locally.
+- **Dev gallery.** `src/gallery.html` shows every component in both themes. It is not part of the production build.
+- The full design history is in `docs/helix-glow-redesign/`.

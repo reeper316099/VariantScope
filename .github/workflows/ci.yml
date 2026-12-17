@@ -25,6 +25,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - run: node scripts/check-styles.mjs
       - run: npx prettier --check .
       - run: npx vitest run --coverage --coverage.reporter=text-summary
       - run: npm run build:web

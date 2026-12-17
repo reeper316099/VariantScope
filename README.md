@@ -6,9 +6,9 @@ VariantScope answers that for any human gene. Type a gene symbol (try `BRCA1`, `
 
 > **Educational use only. Not medical advice.** VariantScope shows public research data. It cannot tell you whether any variant causes disease in any person.
 
-![Searching TP53: gene overview, 3D structure coloured by AlphaFold confidence with the R175H hotspot selected, plot and variant table](docs/demo.gif)
+![Searching TP53: gene overview, 3D structure coloured by AlphaFold confidence with the R175H hotspot selected, plot and variant table (recorded before the Helix Glow look; the layout is the same, the styling is older)](docs/demo.gif)
 
-![TP53 in the desktop app: 3D structure with the R175H hotspot selected, summary cards, plot and table](docs/screenshots/desktop-TP53.png)
+![TP53 in the new Helix Glow look: gene header, summary cards with rings, 3D structure, plot and table](docs/screenshots/TP53-desktop-dark.png)
 
 <details>
 <summary>More screenshots (dark mode, BRCA1, mobile)</summary>
@@ -32,12 +32,16 @@ The web version talks to the public APIs straight from your browser. If a source
 ## How to read the screen
 
 - **Gene overview.** Under the gene name: its full name and other names, the chromosome and the band on it (for example 17p13.1), its start and end position on the GRCh38 genome build and which strand it is on, plus a short "What it does" and "Where it is found" taken word for word from UniProt's curated text (literature references removed, with a Show more button for long ones). Anything a source does not provide says "not available", and a source that cannot be reached is named on the card.
-- **3D structure.** The ribbon is coloured by AlphaFold's confidence score, pLDDT: dark blue (> 90, very high), light blue (70 to 90, confident), yellow (50 to 70, low), orange (< 50, very low). Red spheres are pathogenic or likely pathogenic ClinVar variants. Benign (green) and VUS (gray) spheres are optional.
-- **Plot.** Each lollipop is a variant at its residue. Height is `-log10(gnomAD allele frequency)`, capped, so a tall stem means rare. **Variants not found in gnomAD get the full height.** Pathogenic is above the line, benign below. The strip under the axis is pLDDT again.
+- **3D structure.** The ribbon is coloured by AlphaFold's confidence score, pLDDT: dark blue (> 90, very high), light blue (70 to 90, confident), yellow (50 to 70, low), orange (< 50, very low). These colours are model confidence, not a clinical class. Pathogenic or likely pathogenic ClinVar variants are orange-red spheres. Benign (blue) and VUS (yellow) spheres are optional. The selected variant gets a near-white sphere.
+- **Plot.** Each lollipop is a variant at its residue. Height is `-log10(gnomAD allele frequency)`, capped, so a tall stem means rare. **Variants not found in gnomAD get the full height.** Pathogenic (triangle) is above the line, benign (circle) below; VUS (diamond) and conflicting (square) appear above the line when switched on. A hollow marker means the frequency is unknown. The strip under the axis is pLDDT again.
 - **Table.** Every variant with ClinVar's classification and review status, gnomAD frequency and rarity, pLDDT and how it was matched. Sort, filter, export CSV.
 - **Summary cards.** How many variants were analysed, what share are pathogenic, what share of those sit in confidently-predicted regions, and what share are absent or ultra-rare in gnomAD. A "skipped" card explains what was not plotted and why.
 - **What this means.** Plain sentences built only from the computed numbers, stating the thresholds used.
 - Selecting a variant in the 3D view, the plot or the table highlights it in all three.
+
+## The look: Helix Glow
+
+The interface uses a deep-navy "Helix Glow" style with a light theme as well. Clinical classes (ClinVar) have their own colours, and every one also has a shape and a text label, so colour is never the only signal: Pathogenic ▲, Likely pathogenic △, VUS ◆, Likely benign ○, Benign ●, Conflicting ⊟. These are separate from the brand teal and violet, which are only used for buttons, selection and decoration. If your system asks for reduced motion, reduced transparency or more contrast, the app stops animating and drops the frosted glass automatically. Fonts (Inter and IBM Plex Mono) ship inside the app and the web build; their licences are in [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md). The design work is documented phase by phase in [docs/helix-glow-redesign/](docs/helix-glow-redesign/).
 
 ## Your saved genes (the home page)
 
