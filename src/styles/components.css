@@ -264,7 +264,20 @@ select:disabled {
   accent-color: var(--primary);
 }
 
+/* A select is as wide as its longest option; on a 320px phone it must shrink instead of widening the page. */
+.field {
+  max-width: 100%;
+}
+
+.field select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .control-row {
+  min-width: 0;
+  max-width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1132,6 +1145,7 @@ select:disabled {
 /* ---------- Gene page ---------- */
 .stat-main {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
