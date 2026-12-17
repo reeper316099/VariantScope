@@ -15,6 +15,7 @@ Index of every phase report, in order. Updated at the end of each phase.
 | 6a    | [Gene page and variant table](phase-6-gene-page-and-table.md)       | done                                 |
 | 6b    | [3D card, selection colour, dialog](phase-6b-viewer-and-dialogs.md) | done                                 |
 | 7     | [Motion, microcopy, README](phase-7-motion-copy-readme.md)          | done                                 |
-| 9     | [Verification](phase-9-verification.md)                             | done, waiting for "go"               |
+| 9     | [Verification](phase-9-verification.md)                             | done                                 |
+| 10    | [Docs and wrap-up](phase-10-wrap-up.md)                             | done                                 |
 
 Reports contain no personal or genetic data. Screenshots use public example genes (BRCA1, TP53) or synthetic demo records only.

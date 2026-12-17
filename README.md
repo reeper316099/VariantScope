@@ -6,7 +6,7 @@ VariantScope answers that for any human gene. Type a gene symbol (try `BRCA1`, `
 
 > **Educational use only. Not medical advice.** VariantScope shows public research data. It cannot tell you whether any variant causes disease in any person.
 
-![Searching TP53: gene overview, 3D structure coloured by AlphaFold confidence with the R175H hotspot selected, plot and variant table](docs/demo.gif)
+![Searching TP53: gene overview, 3D structure coloured by AlphaFold confidence with the R175H hotspot selected, plot and variant table (recorded before the Helix Glow look; the layout is the same, the styling is older)](docs/demo.gif)
 
 ![TP53 in the new Helix Glow look: gene header, summary cards with rings, 3D structure, plot and table](docs/screenshots/TP53-desktop-dark.png)
 

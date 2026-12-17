@@ -2,6 +2,24 @@
 
 All notable changes to VariantScope are listed here, newest first.
 
+## [Unreleased]
+
+### What's new
+
+- **A new look: Helix Glow.** Deep-sea dark theme and a light "Daylit Lab" theme, a glass top bar, a new Atlas home with live counts of your saved genes, ring gauges on the summary cards, and frequency bars in the table. Every ClinVar class now has its own shape and label as well as a colour (pathogenic = triangle, VUS = diamond, benign = circle, conflicting = square), in the table, plot and legends.
+- **Plain mode.** Glass, blur, glow and animation switch off by themselves if your system asks for reduced transparency or more contrast, and animation stops under reduced motion.
+- **Fonts are bundled** (Inter and IBM Plex Mono), so the app makes no font requests.
+
+### Changed
+
+- The selected variant is shown in the theme's text colour instead of yellow, in both the 3D view and the plot. A short caption under the 3D view says the colours are model confidence or variant density, not a clinical class.
+- The empty-table message now tells you to clear a filter.
+- Fixed: on very narrow screens (320 px) the gene page scrolled sideways.
+
+### Notes
+
+- Behaviour and data are unchanged: same sources, same numbers, no new network calls.
+
 ## [0.7.0] - 2026-11-29
 
 ### What's new
