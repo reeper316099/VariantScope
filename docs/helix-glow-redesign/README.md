@@ -11,6 +11,7 @@ Index of every phase report, in order. Updated at the end of each phase.
 | 2     | [Three mockups](phase-2-mockups.md)                            | done (picked: Glass Lab + Deep hero) |
 | 3     | [Foundations](phase-3-foundations.md)                          | done                                 |
 | 4     | [Component kit](phase-4-component-kit.md)                      | done                                 |
-| 5     | [Shell and Atlas home](phase-5-shell-atlas.md)                 | done, waiting for "go"               |
+| 5     | [Shell and Atlas home](phase-5-shell-atlas.md)                 | done                                 |
+| 6a    | [Gene page and variant table](phase-6-gene-page-and-table.md)  | done, waiting for "go"               |
 
 Reports contain no personal or genetic data. Screenshots use public example genes (BRCA1, TP53) or synthetic demo records only.

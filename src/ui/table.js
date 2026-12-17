@@ -10,6 +10,8 @@ import {
   sortVariants,
 } from '../core/tableModel.js';
 import { clear, el } from './dom.js';
+import { evidenceBadge } from './evidence.js';
+import { frequencyBar } from './freqbar.js';
 import { CLASS_STYLE, plddtBand } from './palette.js';
 
 const COLUMNS = [
@@ -178,7 +180,6 @@ export function createVariantTable(root, { onSelect, onExport }) {
 
   // Builds one table row for a variant (click or Enter/Space selects it).
   function rowFor(v) {
-    const style = CLASS_STYLE[v.classification];
     const band = plddtBand(v.plddt);
     const select = () => onSelect(v.clinvarId);
     return el(
@@ -199,20 +200,14 @@ export function createVariantTable(root, { onSelect, onExport }) {
       el('td', {
         text: v.numberingOk ? v.proteinChange : `${v.proteinChange} (numbering mismatch)`,
       }),
-      el(
-        'td',
-        {},
-        el('span', {
-          class: `pill pill-${style.group}`,
-          title: `ClinVar: ${v.clinvarLabel}`,
-          text: `${style.glyph} ${v.classification}`,
-        }),
-      ),
+      el('td', { title: `ClinVar: ${v.clinvarLabel}` }, evidenceBadge(v.classification)),
       el('td', { text: v.reviewStatus || 'not available' }),
       el(
         'td',
         {},
-        el('span', { text: formatAf(v.gnomad.af) }),
+        v.rarity === 'unknown'
+          ? el('span', { text: formatAf(v.gnomad.af) })
+          : frequencyBar(v.gnomad.af, v.gnomad.an),
         ' ',
         el('span', { class: `badge badge-${v.rarity}`, text: v.rarity }),
       ),

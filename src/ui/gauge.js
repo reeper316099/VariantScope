@@ -20,6 +20,11 @@ export function gaugeSpec(n, of) {
   };
 }
 
+// Builds just the ring (no text beside it) for use inside a stat card; same rules as ringGauge.
+export function ringOnly({ n, of, label }) {
+  return ringGauge({ n, of, label }).querySelector('svg');
+}
+
 // Builds the gauge: ring + label + "n of N". `note` adds a source line such as "ClinVar".
 export function ringGauge({ n, of, label, note = null }) {
   const spec = gaugeSpec(n, of);

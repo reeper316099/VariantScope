@@ -13,6 +13,8 @@ import { splitSummary } from '../core/overview.js';
 import { PLDDT_CONFIDENT, RARITY_THRESHOLDS } from '../core/stats.js';
 import { buildSummarySentences } from '../core/summaryText.js';
 import { clear, el, externalLink, fill } from './dom.js';
+import { evidenceBadge } from './evidence.js';
+import { ringOnly } from './gauge.js';
 import { CLASS_STYLE, plddtBand } from './palette.js';
 
 // Fills the gene header card: names, accession, links, data freshness and a Refresh button.
@@ -61,6 +63,13 @@ export function renderGeneHeader(root, { gene, freshness, onRefresh }) {
         ),
       ),
     ),
+    el(
+      'div',
+      { class: 'chip-row' },
+      ...['AlphaFold DB (structure)', 'ClinVar (variants)', 'gnomAD (frequencies)'].map((t) =>
+        el('span', { class: 'chip chip-static', text: t }),
+      ),
+    ),
     gene.matchedAlias
       ? el('p', {
           class: 'note',
@@ -90,16 +99,19 @@ export function renderGeneHeader(root, { gene, freshness, onRefresh }) {
 }
 
 // One summary stat card; `detail` explains the denominator, `extra` is an optional element.
-function statCard(label, value, detail, extra = null) {
+function statCard(label, value, detail, extra = null, ring = null) {
   return el(
     'div',
     { class: 'card stat-card' },
     el('div', { class: 'stat-label', text: label }),
-    el('div', { class: 'stat-value', text: value }),
+    el('div', { class: 'stat-main' }, el('div', { class: 'stat-value', text: value }), ring),
     el('div', { class: 'stat-detail', text: detail }),
     extra,
   );
 }
+
+// A ring for a share (n of N), or nothing when there is no denominator.
+const shareRing = (s, label) => (s.of > 0 ? ringOnly({ n: s.n, of: s.of, label }) : null);
 
 // Fills the five summary stat cards (counts come from stats.summarize and the ClinVar skip info).
 export function renderStatCards(root, { summary, skipped, capped }) {
@@ -136,16 +148,22 @@ export function renderStatCards(root, { summary, skipped, capped }) {
       'Pathogenic + likely pathogenic',
       formatPct(summary.pathogenicShare),
       `${share(summary.pathogenicShare)} analysed variants`,
+      null,
+      shareRing(summary.pathogenicShare, 'Pathogenic and likely pathogenic share'),
     ),
     statCard(
       `Pathogenic in confident regions`,
       formatPct(summary.pathogenicInConfidentRegions),
       `pLDDT ≥ ${PLDDT_CONFIDENT}; ${share(summary.pathogenicInConfidentRegions)} with a score`,
+      null,
+      shareRing(summary.pathogenicInConfidentRegions, 'Pathogenic variants in confident regions'),
     ),
     statCard(
       'Pathogenic absent or ultra-rare',
       formatPct(summary.pathogenicAbsentOrUltraRare),
       `AF < ${RARITY_THRESHOLDS.ultraRare} or not in gnomAD; ${share(summary.pathogenicAbsentOrUltraRare)} with known frequency`,
+      null,
+      shareRing(summary.pathogenicAbsentOrUltraRare, 'Pathogenic variants absent or ultra-rare'),
     ),
     statCard(
       'Skipped records',
@@ -225,13 +243,9 @@ export function renderSelected(root, variant) {
     );
     return;
   }
-  const style = CLASS_STYLE[variant.classification];
   const band = plddtBand(variant.plddt);
   const rows = [
-    [
-      'ClinVar classification',
-      `${style.glyph} ${variant.classification} (ClinVar says: ${variant.clinvarLabel})`,
-    ],
+    ['ClinVar classification', `${variant.classification} (ClinVar says: ${variant.clinvarLabel})`],
     ['Review status', variant.reviewStatus || NOT_AVAILABLE],
     ['gnomAD allele frequency', `${formatAf(variant.gnomad.af)} (${variant.rarity})`],
     [
@@ -251,6 +265,7 @@ export function renderSelected(root, variant) {
   fill(
     root,
     el('h3', { text: `${variant.proteinChange}` }),
+    el('p', {}, evidenceBadge(variant.classification)),
     el(
       'dl',
       { class: 'detail-list' },

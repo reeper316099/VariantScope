@@ -1103,3 +1103,32 @@ select:disabled {
     position: static;
   }
 }
+
+/* ---------- Gene page ---------- */
+.stat-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.stat-main .gauge-ring {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+.gene-header .chip-row {
+  margin-top: var(--space-4);
+}
+
+/* In the table the badge and frequency bar sit inline and never wrap mid-badge. */
+.variant-table .ev,
+.variant-table .freq {
+  white-space: nowrap;
+}
+
+/* The big number beside the ring already prints the value, so the ring's own text is hidden here. */
+.stat-main .ring-num {
+  display: none;
+}
